@@ -8,7 +8,7 @@ use std::thread::sleep;
 use std::time::{Duration, SystemTime};
 
 const LOCK_STALE_AFTER: Duration = Duration::from_secs(30);
-const LOCK_ATTEMPTS: u32 = 100;
+const LOCK_ATTEMPTS: u32 = 120;
 
 pub struct BurnerStorage {
     pub workspace_root: PathBuf,
@@ -22,7 +22,7 @@ pub struct StateLock {
 
 impl StateLock {
     /// `Ok(None)` means the lock is held; a stale holder is removed, otherwise this waits briefly.
-    fn try_acquire(path: &Path) -> std::io::Result<Option<Self>> {
+    fn try_acquire(path: &Path, attempt: u32) -> std::io::Result<Option<Self>> {
         match OpenOptions::new().write(true).create_new(true).open(path) {
             Ok(mut f) => {
                 let _ = writeln!(f, "{}", std::process::id());
@@ -31,7 +31,7 @@ impl StateLock {
                 }))
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-                clear_stale_or_wait(path);
+                clear_stale_or_wait(path, attempt);
                 Ok(None)
             }
             Err(e) => Err(e),
@@ -39,7 +39,11 @@ impl StateLock {
     }
 }
 
-fn clear_stale_or_wait(path: &Path) {
+fn backoff_ms(attempt: u32) -> u64 {
+    2u64.saturating_mul(1u64 << attempt.min(5)).min(50)
+}
+
+fn clear_stale_or_wait(path: &Path, attempt: u32) {
     let stale = fs::metadata(path)
         .and_then(|m| m.modified())
         .ok()
@@ -48,7 +52,7 @@ fn clear_stale_or_wait(path: &Path) {
     if stale {
         let _ = fs::remove_file(path);
     } else {
-        sleep(Duration::from_millis(50));
+        sleep(Duration::from_millis(backoff_ms(attempt)));
     }
 }
 
@@ -120,7 +124,7 @@ impl BurnerStorage {
         self.ensure_dirs()?;
         let path = self.burner_dir.join("state.lock");
         (0..LOCK_ATTEMPTS)
-            .find_map(|_| StateLock::try_acquire(&path).transpose())
+            .find_map(|attempt| StateLock::try_acquire(&path, attempt).transpose())
             .unwrap_or_else(|| {
                 Err(std::io::Error::new(
                     std::io::ErrorKind::WouldBlock,
@@ -137,7 +141,9 @@ impl BurnerStorage {
     /// Atomic write via temp file + rename.
     pub fn save_state(&self, state: &BurnerState) -> std::io::Result<()> {
         self.ensure_dirs()?;
-        let tmp = self.burner_dir.join("state.json.tmp");
+        let tmp = self
+            .burner_dir
+            .join(format!("state.{}.tmp", std::process::id()));
         let json = serde_json::to_string_pretty(state).map_err(io_err)?;
         {
             let mut f = fs::File::create(&tmp)?;

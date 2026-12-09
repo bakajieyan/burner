@@ -27,6 +27,7 @@ It is called Burner because it might burn many tokens. Every gate wants real evi
 Burner burns them on purpose, and only once:
 
 - **No duplicate echo.** Mutating tools return IDs and status, and agents reference those IDs instead of repeating stored content. The guard telemetry counts every duplicate echo it catches.
+- **MCP metadata.** Every `burner_*` tool declares MCP `annotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), and successful object-valued tool calls return `structuredContent` alongside the JSON text payload.
 - **Budgets.** Tool responses carry a summary of about 2k tokens, with a hard cap of 8k; anything larger is offloaded to a blob and paged.
 - **Delegation only when it pays.** Subagents run one level deep under a worker contract, with a task prompt of at most 500 tokens and a receipt of at most 300.
 
@@ -100,13 +101,19 @@ The plugin ships native `burner-mcp` binaries for Windows, macOS, Linux (glibc) 
 
 Every release also attaches standalone archives of `burner-mcp` and `burner-control-plane` for each platform (`burner-<version>-<os>-<arch>.zip` or `.tar.gz`). Windows binaries are code-signed only when the release is approved in the protected `release-signing` environment. Without that approval they ship unsigned.
 
-To build and install from source (Rust 1.85+) on Windows:
+To build and install from source (Rust 1.85+):
 
 ```powershell
+# Windows
 ./scripts/install-local.ps1
 ```
 
-It builds `burner-mcp` in release mode and copies the plugin into `~/.cursor/plugins/local/burner`. Reload the window afterwards.
+```sh
+# macOS / Linux
+./scripts/install-local.sh
+```
+
+Both scripts build `burner-mcp` in release mode and copy the plugin into `~/.cursor/plugins/local/burner`. Reload the window afterwards.
 
 ### `[08]` USE
 
@@ -133,7 +140,7 @@ Six subagents ship in `agents/` with sample model pins in `definitions/models.js
   <img width="100%" src="./assets/readme/diagram-control-plane.gif" alt="Control plane: baseline, team, project and user policy layers merge into a signed bundle; burner-mcp syncs it over HMAC-signed HTTP, checks organization, release, feature and connector kill switches before each promotion, and ships the audit chain back." />
 </picture>
 
-`burner-control-plane` is a self-hosted HTTP server for teams. It serves signed policy bundles, kill switches, a metadata-only audit ingest and tracker sync deduplication. Policy layers only tighten the baseline. It logs one JSON wide event per request on stderr (request ID, method, path, project, status, outcome, duration, version and commit), never tokens or bodies.
+`burner-control-plane` is a self-hosted HTTP server for teams. It serves signed policy bundles, kill switches, a metadata-only audit ingest and tracker sync deduplication across a bounded worker pool so slow clients do not stall other requests. Policy layers only tighten the baseline. It logs one JSON wide event per request on stderr (request ID, method, path, project, status, outcome, duration, version and commit), never tokens or bodies.
 
 ```sh
 BURNER_CP_ADDR=127.0.0.1:8787 \
@@ -142,6 +149,8 @@ BURNER_CP_SIGNING_KEY=<org-signing-key> \
 BURNER_CP_ADMIN_TOKEN=<admin-token> \
 burner-control-plane
 ```
+
+A `Dockerfile` and loopback-only `docker-compose.yml` (`127.0.0.1:8787:8787`) are also included for container deployments behind a TLS-terminating proxy.
 
 Set the plugin variable `BURNER_CONTROL_PLANE_URL` to the server URL, and `BURNER_CP_PINNED_KEY` (the same signing key) in the environment that launches Grok Build. If the cached bundle is older than 24 hours, the team layer is ignored and results carry a `control-plane-stale` note; cached kill switches stay in force regardless of age. The client is plain HTTP; see [SECURITY.md](SECURITY.md).
 

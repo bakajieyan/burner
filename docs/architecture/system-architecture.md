@@ -8,7 +8,7 @@ Lifecycle status: current implementation
 | --- | --- | --- |
 | `burner-core` | `crates/burner-core` | Library: lifecycle engine, gates, storage, audit chain, docs validator, JSON Schema subset. |
 | `burner-mcp` | `crates/burner-mcp` | stdio MCP server and CLI. Exposes `burner_*` tools; shapes responses. |
-| `burner-control-plane` | `crates/burner-control-plane` | Optional HTTP server: signed policy bundles, kill switches, audit ingestion, tracker sync. |
+| `burner-control-plane` | `crates/burner-control-plane` | Optional HTTP server (bounded worker pool): signed policy bundles, kill switches, audit ingestion, tracker sync. |
 | Plugin assets | `agents/`, `skills/`, `rules/`, `commands/`, `definitions/`, `evaluation/`, `mcp.json` | Loaded by Grok Build. |
 | `structure-check` | `tools/structure-check` | Enforces the structural limits in CI. |
 
@@ -23,4 +23,4 @@ Lifecycle status: current implementation
 
 - The control-plane client refuses `https://` URLs and speaks plain HTTP only (SECURITY.md). Use loopback or a TLS-terminating proxy.
 - Mandatory-approval operations are staged under `.burner/staged/` and executed by a human.
-- Workspace reads refuse paths outside the workspace, inside `.burner/`, and secret files (SECURITY.md).
+- Workspace reads refuse paths outside the workspace, inside `.burner/`, and secret files (SECURITY.md). Registered artifacts therefore live in the repository (for example under `docs/`) so they are versioned, reviewable, and independently re-hashed at gate evaluation, while `.burner/` holds only runtime state, digests, blobs, and staged approval manifests.

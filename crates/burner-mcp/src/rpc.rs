@@ -9,13 +9,20 @@ use std::io::{self, BufRead, Write};
 const SUPPORTED_PROTOCOLS: &[&str] = &["2025-06-18", "2025-03-26", "2024-11-05"];
 
 pub fn serve(engine: &BurnerEngine) {
-    let mut stdout = io::stdout();
+    let mut stdout = io::stdout().lock();
     let _ = io::stdin()
         .lock()
         .lines()
         .map_while(Result::ok)
         .filter_map(|line| respond(engine, &line))
-        .try_for_each(|resp| writeln!(stdout, "{resp}").and_then(|_| stdout.flush()));
+        .try_for_each(|resp| write_line(&mut stdout, &resp));
+}
+
+fn write_line(stdout: &mut impl Write, resp: &Value) -> io::Result<()> {
+    let mut line = resp.to_string();
+    line.push('\n');
+    stdout.write_all(line.as_bytes())?;
+    stdout.flush()
 }
 
 fn respond(engine: &BurnerEngine, line: &str) -> Option<Value> {
