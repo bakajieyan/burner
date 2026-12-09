@@ -17,6 +17,8 @@ fn tools_list_annotations_and_structured_content() {
     assert_tool_hints(tools, "burner_next", true, false);
     assert_tool_hints(tools, "burner_blob_get", true, false);
     assert_tool_hints(tools, "burner_control_plane_sync", false, true);
+    assert_idempotent(tools, "burner_docs_scaffold", true);
+    assert_idempotent(tools, "burner_assumption_record", false);
     assert_structured_content(&mut c);
     let _ = fs::remove_dir_all(&root);
 }
@@ -44,6 +46,14 @@ fn assert_tool_hints(tools: &[Value], name: &str, read_only: bool, open_world: b
         .unwrap_or_else(|| panic!("tool {name} not found"));
     assert_eq!(tool["annotations"]["readOnlyHint"], read_only, "{name}");
     assert_eq!(tool["annotations"]["openWorldHint"], open_world, "{name}");
+}
+
+fn assert_idempotent(tools: &[Value], name: &str, expected: bool) {
+    let tool = tools
+        .iter()
+        .find(|t| t["name"] == name)
+        .unwrap_or_else(|| panic!("tool {name} not found"));
+    assert_eq!(tool["annotations"]["idempotentHint"], expected, "{name}");
 }
 
 fn assert_structured_content(c: &mut Client) {
