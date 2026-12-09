@@ -9,7 +9,7 @@ param([string]$Destination = (Join-Path $HOME '.cursor\plugins\local\burner'))
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $manifest = Join-Path $root 'Cargo.toml'
-$pluginDirs = '.cursor-plugin', 'agents', 'assets', 'commands', 'definitions', 'evaluation', 'rules', 'skills'
+$pluginDirs = '.cursor-plugin', 'agents', 'assets', 'commands', 'definitions', 'evaluation', 'hooks', 'rules', 'skills'
 $pluginFiles = 'mcp.json', 'LICENSE', 'NOTICE', 'TRADEMARKS.md', 'README.md', 'CHANGELOG.md'
 
 function Build-Server {
