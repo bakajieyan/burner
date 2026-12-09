@@ -7,6 +7,27 @@ struct Primitives {
     gate: Value,
 }
 
+fn annotations(name: &str, read: bool) -> Value {
+    let read_only = read || name == "burner_blob_get";
+    let open_world = name == "burner_control_plane_sync";
+    let idempotent = read_only
+        || matches!(
+            name,
+            "burner_docs_scaffold"
+                | "burner_completeness_assess"
+                | "burner_policy_layer_set"
+                | "burner_release_set"
+                | "burner_finding_record"
+                | "burner_gate_evaluate"
+        );
+    json!({
+        "readOnlyHint": read_only,
+        "destructiveHint": false,
+        "idempotentHint": idempotent,
+        "openWorldHint": open_world
+    })
+}
+
 fn tool(name: &str, description: &str, properties: Value, required: &[&str], read: bool) -> Value {
     let mut props = properties.as_object().cloned().unwrap_or_default();
     if read {
@@ -21,6 +42,7 @@ fn tool(name: &str, description: &str, properties: Value, required: &[&str], rea
     json!({
         "name": name,
         "description": description,
+        "annotations": annotations(name, read),
         "inputSchema": {"type": "object", "properties": props, "required": required, "additionalProperties": false}
     })
 }

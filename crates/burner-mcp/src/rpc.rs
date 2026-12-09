@@ -101,5 +101,13 @@ fn call(engine: &BurnerEngine, params: &Value) -> Value {
 }
 
 fn tool_result(value: Value, is_error: bool) -> Value {
-    json!({"content": [{"type": "text", "text": value.to_string()}], "isError": is_error})
+    let text = value.to_string();
+    if !is_error && value.is_object() {
+        return json!({
+            "content": [{"type": "text", "text": text}],
+            "structuredContent": value,
+            "isError": false
+        });
+    }
+    json!({"content": [{"type": "text", "text": text}], "isError": is_error})
 }
