@@ -1,0 +1,24 @@
+{
+  "change_id": "chg-1796839530",
+  "phase": 3,
+  "phase_name": "Formal specification",
+  "skill": "burner-phase-discovery-spec",
+  "completed": false,
+  "gates": [
+    {
+      "gate": "G2",
+      "passed": false,
+      "reasons": [
+        "missing artifact kind system-contracts",
+        "missing artifact kind state-machines",
+        "missing artifact kind event-taxonomy",
+        "missing artifact kind json-schemas",
+        "missing artifact kind test-matrix",
+        "missing artifact kind verification-plan"
+      ]
+    }
+  ],
+  "ready_to_advance": false,
+  "staged_approvals": 0,
+  "control_plane_stale": false
+}
