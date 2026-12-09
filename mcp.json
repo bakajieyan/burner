@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "burner-mcp": {
+      "command": "${CURSOR_PLUGIN_ROOT}/bin/burner-mcp",
+      "args": [],
+      "cwd": "${CURSOR_PLUGIN_ROOT}",
+      "env": {
+        "BURNER_WORKSPACE": "${workspaceFolder}",
+        "BURNER_CONTROL_PLANE_URL": "${BURNER_CONTROL_PLANE_URL}"
+      }
+    }
+  }
+}
