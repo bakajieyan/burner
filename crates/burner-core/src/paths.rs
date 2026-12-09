@@ -3,9 +3,11 @@
 use std::path::{Component, Path};
 
 /// Converts a path to a forward-slash workspace-relative form without `.`/`..` escapes.
+/// Backslashes count as separators on every OS, so `..\x` cannot pass as a file name on Unix.
 pub fn normalize_rel_path(rel: &str) -> Result<String, String> {
-    let p = Path::new(rel);
-    if p.is_absolute() || rel.starts_with('/') || rel.starts_with('\\') {
+    let unified = rel.replace('\\', "/");
+    let p = Path::new(&unified);
+    if p.is_absolute() || unified.starts_with('/') {
         return Err(format!("{rel}: paths must be workspace-relative"));
     }
     let parts = p
@@ -53,6 +55,9 @@ mod tests {
     fn path_rules() {
         assert_eq!(normalize_rel_path("./docs\\a.md").unwrap(), "docs/a.md");
         assert!(normalize_rel_path("../x").is_err());
+        assert!(normalize_rel_path("..\\x").is_err());
+        assert!(normalize_rel_path("docs\\..\\..\\x").is_err());
+        assert!(normalize_rel_path("\\x").is_err());
         assert!(normalize_rel_path("/etc/passwd").is_err());
         assert!(normalize_rel_path("docs/../../x").is_err());
         assert!(normalize_rel_path("./.").is_err());
