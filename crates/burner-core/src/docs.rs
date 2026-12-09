@@ -86,6 +86,31 @@ pub const REQUIRED_DOCS: &[&str] = &[
     "docs/templates/feature-flag-template.md",
 ];
 
+const CONVENTIONAL_BRANCH: &str = "burner-conventional-branch";
+const CONVENTIONAL_COMMITS: &str = "burner-conventional-commits";
+const INTEGRATION_TESTS: &str = "burner-integration-tests";
+const INTERNAL_COMMS: &str = "burner-internal-comms";
+const LOGGING: &str = "burner-logging";
+const ENVIRONMENTS: &str = "burner-environments";
+
+/// Burner skill named in the matching scaffolded document.
+const DOC_REFERENCES: &[(&str, &str)] = &[
+    ("docs/engineering/branching-policy.md", CONVENTIONAL_BRANCH),
+    (
+        "docs/engineering/conventional-commits.md",
+        CONVENTIONAL_COMMITS,
+    ),
+    ("docs/engineering/testing-strategy.md", INTEGRATION_TESTS),
+    ("docs/delivery/release-policy.md", INTERNAL_COMMS),
+    ("docs/templates/release-template.md", INTERNAL_COMMS),
+    ("docs/templates/incident-template.md", INTERNAL_COMMS),
+    ("docs/operations/postmortem-policy.md", INTERNAL_COMMS),
+    ("docs/templates/postmortem-template.md", INTERNAL_COMMS),
+    ("docs/operations/monitoring-and-alerting.md", LOGGING),
+    ("docs/environments/environment-strategy.md", ENVIRONMENTS),
+    ("docs/environments/configuration-policy.md", ENVIRONMENTS),
+];
+
 /// Directories that must contain at least one Markdown document matching the prefix.
 pub const REQUIRED_COLLECTIONS: &[(&str, &str)] = &[
     ("docs/architecture/decisions", "adr-"),
@@ -227,11 +252,14 @@ fn write_stub(path: &Path, rel: &str) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
-    let body = format!(
+    let mut body = format!(
             "{STUB_MARKER}\n# {}\n\nLifecycle status: {}\n\nOwner: unassigned\nReview: required before this document leaves stub state.\n\nRemove the stub marker once the content describes the change.\n",
             title_for(rel),
             DocLifecycleStatus::ProposedFutureArchitecture.label()
         );
+    if let Some((_, skill)) = DOC_REFERENCES.iter().find(|(doc, _)| *doc == rel) {
+        body.push_str(&format!("\nFollow the `{skill}` skill.\n"));
+    }
     fs::write(path, body)
 }
 
@@ -249,6 +277,8 @@ mod tests {
         assert_eq!(before.missing.len(), REQUIRED_DOCS.len());
         let created = scaffold(&dir).unwrap();
         assert_eq!(created.len(), REQUIRED_DOCS.len() + 2);
+        let branching = fs::read_to_string(dir.join(DOC_REFERENCES[0].0)).unwrap();
+        assert!(branching.contains("`burner-conventional-branch` skill"));
         let stubbed = validate(&dir);
         assert!(!stubbed.valid);
         assert_eq!(stubbed.stubs.len(), REQUIRED_DOCS.len() + 2);
