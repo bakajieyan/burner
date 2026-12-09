@@ -71,9 +71,19 @@ Transitions confirmed in `knowledge.rs`:
 
 Transitions not listed here are defined in `can_transition_to` and are not reproduced in this document. They must be read from that function before the document is approved.
 
-## 6. Worker contract status (not documented)
+## 6. Worker contract status
 
-The worker-contract status enum (`ContractStatus` in `crates/burner-core/src/model/delegation.rs`) and its transitions are not reproduced here. The file read was blocked by a policy hook during this phase. This section must be completed before the document is approved. Known behavior from `receipts.rs`: a receipt is reconciled against the contract's owned paths and lease expiry, and the status depends on whether the reconciliation is clean and every required check is accounted for.
+Source: `ContractStatus` in `crates/burner-core/src/model/delegation.rs` (serialized `snake_case`) and reconciliation in `crates/burner-core/src/engine/receipts.rs`.
+
+States: `active`, `completed`, `discrepant`, `lease_expired`.
+
+Transitions:
+
+- Created as `active` by `burner_worker_contract_create` with a `lease_expires_at` deadline, `owned_paths`, and `required_checks`.
+- On `burner_receipt_record`, the receipt is reconciled against git changes, `owned_paths`, `required_checks`, and lease expiry:
+  - `active` → `lease_expired` when the lease has expired.
+  - `active` → `discrepant` when out-of-scope, unconfirmed, or unclaimed file changes are detected or required checks are unaccounted for.
+  - `active` → `completed` when reconciliation is clean and every required check is accounted for.
 
 ## 7. Organization kill switch scope
 
