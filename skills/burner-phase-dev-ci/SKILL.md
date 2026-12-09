@@ -14,7 +14,7 @@ Skills: `burner-conventional-branch` for branch names, `burner-conventional-comm
 3. Hide incomplete work behind a feature flag (`burner_practice_record`, practice `feature-flag`, with owner and expiry).
 4. Register `commits`, `source-and-tests` and `documentation-changes`. G3 also requires the full docs tree with no stubs (`burner_docs_validate`).
 5. Record local test runs with `burner_check_record` at G3.
-6. Push the branch and open a pull request whose title is a Conventional Commits header. Before landing, rebase onto `main`, fix conflicts and rerun the checks; land by fast-forward only, never squash and never a merge commit, so every branch commit reaches `main` unchanged. For G4, register `pull-request`, `ci-report` and `review-findings`, record a passed CI check, and get an independent review (`burner-review` skill). Review depth comes from `burner_policy_effective`.
+6. Pushing the branch and opening a pull request is `external_publication`: stage it with `burner_approval_stage`. The pull request title must be a Conventional Commits header. Before landing, rebase onto `main`, fix conflicts and rerun the checks; land by fast-forward only, never squash and never a merge commit, so every branch commit reaches `main` unchanged. For G4, register `pull-request`, `ci-report` and `review-findings`, record a passed CI check, and get an independent review (`burner-review` skill). Review depth comes from `burner_policy_effective`. If the push/PR is still staged for human execution, hold at G4 — do not fabricate a remote CI `passed` check.
 
 ## Phase 5: CI and QA (G4, G5, G6)
 
