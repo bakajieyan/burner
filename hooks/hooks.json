@@ -5,7 +5,7 @@
       {
         "command": "bin/burner-mcp hook stop",
         "timeout": 10,
-        "loop_limit": 5
+        "loop_limit": 20
       }
     ]
   }
