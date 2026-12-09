@@ -31,8 +31,13 @@ All four must pass before a pull request is merged; CI runs them on Linux, macOS
 - Behavior changes come with tests that pin the new behavior, and README or skill updates when agent-facing behavior changes.
 - Gates only tighten. Do not add waivers, skip paths or treat `skipped`, `unavailable` or `not_run` as a pass.
 - Mutating MCP tools return IDs and status, not the stored content.
-- Commit messages follow Conventional Commits (`feat:`, `fix:`, `docs:`, ...); `burner_commit_lint` uses the same rules.
 - Do not commit binaries by hand. The release workflow builds and lays out `bin/`.
+
+## Branches, commits and releases
+
+- `main` is the only long-lived branch. Work on short-lived branches named per the `burner-conventional-branch` skill: `<type>/<description>` with `feature/`, `bugfix/`, `hotfix/`, `release/` or `chore/` (agent branches may use `ai/`, `claude/`, `cursor/`, ...), lowercase with hyphens.
+- Commits and pull request titles follow the `burner-conventional-commits` skill: `<type>(<scope>): <imperative summary>`, `!` or a `BREAKING CHANGE:` footer for breaking changes. Pull requests are squash-merged, so the title becomes the commit on `main`. CI checks the title and branch with `burner-mcp lint`, the same rules as `burner_commit_lint`.
+- Releases are cut by Release Please: it keeps a release PR open with the next Semantic Version and the generated `CHANGELOG.md`. Merging it tags the release; the release workflow then refuses to build unless CI passed on that exact commit, signs build provenance and publishes `release-manifest.json` tying the tag, commit, CI run and artifact digests together. Tags are never moved.
 
 ## License
 
