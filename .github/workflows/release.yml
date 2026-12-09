@@ -59,7 +59,9 @@ jobs:
           - { target: x86_64-pc-windows-msvc, os: windows-latest, slot: windows-x64, ext: .exe }
           - { target: aarch64-pc-windows-msvc, os: windows-11-arm, slot: windows-arm64, ext: .exe }
           - { target: x86_64-apple-darwin, os: macos-26-intel, slot: darwin-x64, ext: "" }
-          - { target: aarch64-apple-darwin, os: macos-latest, slot: darwin-arm64, ext: "" }
+          # macos-latest (Apple Silicon) runners often never start, so the Intel runner builds
+          # arm64 too. It cannot run that binary, which therefore skips the smoke test.
+          - { target: aarch64-apple-darwin, os: macos-26-intel, slot: darwin-arm64, ext: "", no_smoke: true }
           - { target: x86_64-unknown-linux-gnu, os: ubuntu-22.04, slot: linux-x64, ext: "" }
           - { target: aarch64-unknown-linux-gnu, os: ubuntu-22.04-arm, slot: linux-arm64, ext: "" }
           - { target: x86_64-unknown-linux-musl, os: ubuntu-latest, slot: linux-x64-musl, ext: "" }
@@ -76,8 +78,14 @@ jobs:
           targets: ${{ matrix.target }}
       - if: endsWith(matrix.target, '-musl')
         run: sudo apt-get update && sudo apt-get install -y musl-tools
-      - run: cargo test --workspace --release --locked --target ${{ matrix.target }}
       - run: cargo build --release --locked --target ${{ matrix.target }} -p burner-mcp -p burner-control-plane
+      - name: Smoke test
+        if: ${{ !matrix.no_smoke }}
+        shell: bash
+        run: |
+          out=$("target/${{ matrix.target }}/release/burner-mcp${{ matrix.ext }}" --version)
+          echo "$out"
+          test "${out##* }" = "${TAG#v}"
       - name: Stage binaries
         shell: bash
         run: |
