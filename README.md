@@ -67,7 +67,32 @@ The phase skills call on the supporting skills `burner-audit`, `burner-review`, 
   <img width="100%" src="./assets/readme/diagram-gates.gif" alt="Gate evaluation: artifacts whose SHA-256 matches the file on disk, checks where only passed counts, no open blocking findings, human-decided revision-bound approvals and no active kill switches feed a gate. It either passes to burner_phase_transition or blocks with listed reasons and no waiver." />
 </picture>
 
-### `[04]` INSTALL
+### `[04]` ENVIRONMENTS
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="./assets/readme/diagram-environments.png" />
+  <img width="100%" src="./assets/readme/diagram-environments.gif" alt="Environment promotion: local, development (G9), integration (G10), staging (G11), canary (G13) and production (G14), each with its data class and deployment mode, all running the same artifact digest. Ephemeral previews tear down automatically." />
+</picture>
+
+Each promotion gate needs an `environment` record (see the `burner-environments` skill) for its target and every environment before it, naming the same artifact digest, with every policy in place and no unreconciled drift.
+
+### `[05]` DELEGATION
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="./assets/readme/diagram-delegation.png" />
+  <img width="100%" src="./assets/readme/diagram-delegation.gif" alt="Delegation: the primary agent creates a worker contract with owned paths, required checks and a lease; the worker runs in an isolated copy and records a receipt; an independent verifier re-runs the checks before the gate counts them." />
+</picture>
+
+### `[06]` GIT AND RELEASE
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="./assets/readme/diagram-git-release.png" />
+  <img width="100%" src="./assets/readme/diagram-git-release.gif" alt="Git and release: a short-lived conventional branch, linted conventional commits, rebased onto main with conflicts fixed, fast-forwarded into main without squash or merge commits; Release Please opens the release PR and the tag is tied to the tested commit and the attested artifact digest." />
+</picture>
+
+`main` only moves by fast-forward: rebase the branch onto `main`, fix conflicts, and push. Squash merges and merge commits are refused, so every commit on `main` is a linted Conventional Commit.
+
+### `[07]` INSTALL
 
 From the Grok Build marketplace, install **Burner**. To install manually, download `burner-plugin-<version>.zip` from [GitHub Releases](https://github.com/bakajieyan/burner/releases), verify it against `SHA256SUMS` and its signed build provenance (`gh attestation verify burner-plugin-<version>.zip --repo bakajieyan/burner`), and unpack it as a local plugin. Each release also ships `release-manifest.json`, which ties the tag to the tested commit, its CI run and every artifact digest.
 
@@ -83,9 +108,14 @@ To build and install from source (Rust 1.85+) on Windows:
 
 It builds `burner-mcp` in release mode and copies the plugin into `~/.cursor/plugins/local/burner`. Reload the window afterwards.
 
-### `[05]` USE
+### `[08]` USE
 
 Run `/burner` in a workspace. Burner auto-initializes `.burner/`, reports the current phase and the next missing gate requirement, and works through it.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="./assets/readme/diagram-approvals.png" />
+  <img width="100%" src="./assets/readme/diagram-approvals.gif" alt="Staged approvals: the agent stages a production deployment, destructive database operation, credential change or publication; Burner binds it to the current commit and artifact digest under .burner/staged; a human approves or rejects it with the burner-mcp CLI and runs it; the decision enters the audit hash chain." />
+</picture>
 
 Human-only steps are staged. Approve or reject a staged operation from a terminal:
 
@@ -96,7 +126,12 @@ burner-mcp execution <approval-id> --result "deployed v1.2.0 to staging"
 
 Six subagents ship in `agents/` with sample model pins in `definitions/models.json`: decider, planner and researcher (Opus, readonly), worker (Haiku), verifier (Sonnet, runs checks, no source edits) and reviewer (Sonnet, readonly). By default the primary agent works with the skills alone.
 
-### `[06]` CONTROL PLANE (OPTIONAL)
+### `[09]` CONTROL PLANE (OPTIONAL)
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="./assets/readme/diagram-control-plane.png" />
+  <img width="100%" src="./assets/readme/diagram-control-plane.gif" alt="Control plane: baseline, team, project and user policy layers merge into a signed bundle; burner-mcp syncs it over HMAC-signed HTTP, checks organization, release, feature and connector kill switches before each promotion, and ships the audit chain back." />
+</picture>
 
 `burner-control-plane` is a self-hosted HTTP server for teams. It serves signed policy bundles, kill switches, a metadata-only audit ingest and tracker sync deduplication. Policy layers only tighten the baseline. It logs one JSON wide event per request on stderr (request ID, method, path, project, status, outcome, duration, version and commit), never tokens or bodies.
 
@@ -110,7 +145,7 @@ burner-control-plane
 
 Set the plugin variable `BURNER_CONTROL_PLANE_URL` to the server URL, and `BURNER_CP_PINNED_KEY` (the same signing key) in the environment that launches Grok Build. If the cached bundle is older than 24 hours, the team layer is ignored and results carry a `control-plane-stale` note; cached kill switches stay in force regardless of age. The client is plain HTTP; see [SECURITY.md](SECURITY.md).
 
-### `[07]` DEVELOPMENT
+### `[10]` DEVELOPMENT
 
 ```sh
 cargo fmt --all -- --check
@@ -119,8 +154,7 @@ cargo test --workspace
 cargo run -q -p structure-check
 ```
 
-
-### `[08]` LICENSE
+### `[11]` LICENSE
 
 Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). The BAKA name, symbol and endorsement line are not covered by the license; see [TRADEMARKS.md](TRADEMARKS.md).
 
