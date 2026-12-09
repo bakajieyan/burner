@@ -1,0 +1,13 @@
+---
+description: Burner check states, gate evaluation, review convergence and completeness. Use when recording checks, verifying work or deciding whether a gate can pass in /burner work.
+alwaysApply: false
+---
+
+# Burner verification
+
+1. **Twelve check states.** `not_applicable`, `not_discovered`, `unavailable`, `not_configured`, `not_executed`, `running`, `passed`, `failed`, `inconclusive`, `blocked`, `waived`, `expired`. Only `passed` satisfies a gate. `passed` and `failed` need the exact command. `not_applicable` needs a justification. A mutation-test timeout is recorded with `timed_out: true` and becomes `inconclusive`.
+2. **Flaky tests.** Quarantine needs an owner and a future expiry; after expiry the check blocks again.
+3. **Digests.** Artifacts are hashed at registration and re-hashed at every gate evaluation. Edit after registering, then register again.
+4. **Profiles and depth.** Pick checks by project profile. Gate G4 needs at least the policy's `min_review_depth` evidence records of kind `review`.
+5. **Findings.** Record each with `burner_finding_record` and a stable `dedup_key`. Open or escalated critical, high and blocker findings block their gate. Resolution needs `resolution_evidence`. Rounds beyond the policy limit escalate; reviews never loop indefinitely.
+6. **Completeness.** Ledger statuses: covered, partial, missing, inapplicable, unknown, unverified, conflicted, deferred, accepted-risk. Covered and partial need evidence IDs; without evidence an item is unknown or unverified. Keep correctness, completeness and adequacy notes separate.
