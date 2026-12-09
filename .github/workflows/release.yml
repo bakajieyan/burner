@@ -217,7 +217,7 @@ jobs:
               artifacts: ($sums | split("\n") | map(select(length > 0) | split("  ") | {file: .[1], sha256: .[0]}))}' \
             > release/release-manifest.json
       - name: Sign build provenance
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: "release/*"
       # Each release is one commit on top of the previous marketplace commit, so the branch
