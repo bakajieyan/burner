@@ -9,7 +9,7 @@ Lifecycle status: current implementation
 | `burner-core` | `crates/burner-core` | Library: lifecycle engine, gates, storage, audit chain, docs validator, JSON Schema subset. |
 | `burner-mcp` | `crates/burner-mcp` | stdio MCP server and CLI. Exposes `burner_*` tools; shapes responses. |
 | `burner-control-plane` | `crates/burner-control-plane` | Optional HTTP server (bounded worker pool): signed policy bundles, kill switches, audit ingestion, tracker sync. |
-| Plugin assets | `agents/`, `skills/`, `rules/`, `commands/`, `definitions/`, `evaluation/`, `mcp.json` | Loaded by Grok Build. |
+| Plugin assets | `agents/`, `skills/`, `rules/`, `commands/`, `hooks/`, `definitions/`, `evaluation/`, `mcp.json` | Loaded by Grok Build. `hooks/hooks.json` registers the `stop` hook that runs `bin/burner-mcp hook stop` to continue an active change. |
 | `structure-check` | `tools/structure-check` | Enforces the structural limits in CI. |
 
 ## Data flow
