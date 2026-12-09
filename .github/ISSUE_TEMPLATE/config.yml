@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/bakajieyan/burner/security/advisories/new
+    about: Report security issues privately instead of opening a public issue (see SECURITY.md).
+  - name: Contributing guidelines
+    url: https://github.com/bakajieyan/burner/blob/main/CONTRIBUTING.md
+    about: Read development setup, branch/commit conventions, and structural limits before opening a PR.

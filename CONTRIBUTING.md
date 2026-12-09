@@ -11,7 +11,7 @@ cargo test --workspace
 cargo run -q -p structure-check
 ```
 
-All four must pass before a pull request is merged; CI runs them on Linux and Windows. `structure-check` enforces the limits in `AGENTS.md`: cyclomatic complexity at most 10 and control-flow nesting at most 1 per function, at most 50 lines per function and 300 lines per file.
+All four must pass before a pull request is merged; CI runs them on Linux, macOS, and Windows. `structure-check` enforces the limits in `AGENTS.md`: cyclomatic complexity at most 10 and control-flow nesting at most 1 per function, at most 50 lines per function and 300 lines per file.
 
 ## Layout
 
@@ -27,6 +27,7 @@ All four must pass before a pull request is merged; CI runs them on Linux and Wi
 | `assets/readme/` | Rendered README art; edit it only by replacing the rendered files |
 | `assets/fonts/` | Brand fonts under the SIL Open Font License |
 | `scripts/install-local.ps1` | Builds and installs the plugin locally on Windows |
+| `scripts/install-local.sh` | Builds and installs the plugin locally on macOS and Linux |
 
 ## Rules
 

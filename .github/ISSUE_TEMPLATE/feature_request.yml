@@ -1,0 +1,46 @@
+name: Feature request
+description: Propose an improvement to Burner
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Area
+      options:
+        - Lifecycle / gates (G0-G15)
+        - burner-mcp tools / protocol
+        - burner-control-plane
+        - Plugin assets (agents, skills, rules, commands)
+        - Docs / templates
+        - Packaging / CI / release
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+      description: What workflow or engineering-lifecycle gap does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior, tool surface, or gate change you have in mind. Remember that gates only tighten and have no waiver path.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How should we verify that this works?
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any other approaches or workarounds you considered.
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Breaking changes or migration impact
+      description: Note any schema, CLI, MCP, or policy compatibility impact.
