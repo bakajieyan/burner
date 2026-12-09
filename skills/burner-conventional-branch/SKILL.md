@@ -38,5 +38,5 @@ description: Name Git branches per Conventional Branch (feature/, bugfix/, hotfi
 1. Pick the type from the intent of the work; default to `feature/`.
 2. Assemble the name and fix it: lowercase, replace spaces and underscores with hyphens, collapse doubled separators, strip leading and trailing ones.
 3. Branch from the trunk the repository uses (the remote default branch, else `main`), after syncing it.
-4. Keep the branch short-lived and merge it back through a pull request.
+4. Keep the branch short-lived. Before landing, rebase it onto the trunk (`git fetch && git rebase origin/main`), fix conflicts, rerun the checks and push with `--force-with-lease`. Land it by fast-forward only (`git push origin <branch>:main`): never squash, never create a merge commit.
 5. Validate with `burner_commit_lint` (it records the `conventional-branch` G3 check) or `burner-mcp lint --branch <name>` in CI. Bot branches such as Dependabot's are exempt in CI only.

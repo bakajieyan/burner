@@ -29,20 +29,39 @@ jobs:
         if: runner.os != 'Windows'
         run: sh -n bin/burner-mcp
 
-  # Squash merges make the pull request title the commit on main, so the title is what is linted.
+  # main only fast-forwards, so every commit in the pull request lands unchanged and is linted.
   conventions:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Conventional Commits title and Conventional Branch name
+      - name: Branch is rebased onto main with no merge commits
+        run: |
+          git merge-base --is-ancestor "$BASE" "$HEAD" || { echo "rebase onto main first"; exit 1; }
+          merges=$(git rev-list --merges "$BASE..$HEAD")
+          test -z "$merges" || { echo "merge commits are not allowed: $merges"; exit 1; }
+      - run: cargo build -q -p burner-mcp
+      - name: Conventional Commits for every commit and the title
         env:
           TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          git rev-list --reverse "$BASE..$HEAD" | while read -r sha; do
+            cargo run -q -p burner-mcp -- lint --commit "$(git log -1 --format=%s "$sha")" || exit 1
+          done
+          cargo run -q -p burner-mcp -- lint --commit "$TITLE"
+      - name: Conventional Branch name
+        env:
           BRANCH: ${{ github.head_ref }}
         run: |
           case "$BRANCH" in
-            dependabot/* | release-please--*) cargo run -q -p burner-mcp -- lint --commit "$TITLE" ;;
-            *) cargo run -q -p burner-mcp -- lint --commit "$TITLE" --branch "$BRANCH" ;;
+            dependabot/* | release-please--*) ;;
+            *) cargo run -q -p burner-mcp -- lint --branch "$BRANCH" ;;
           esac

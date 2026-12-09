@@ -40,8 +40,8 @@ A breaking change adds `!` after the type or scope, or a `BREAKING CHANGE:` foot
 
 1. One logical change per commit; split unrelated edits.
 2. Choose the type by the effect on users, not by the files touched.
-3. With squash merges the pull request title becomes the commit on `main`, so it follows the same rules.
-4. Run `burner_commit_lint` over the change's range; it records the `conventional-commits` G3 check. CI runs `burner-mcp lint --commit "<title>"` on pull requests.
+3. Every commit lands on `main` unchanged: `main` only fast-forwards, with no squash and no merge commits. Rewrite unclear commits with an interactive rebase before landing. The pull request title follows the same rules.
+4. Run `burner_commit_lint` over the change's range; it records the `conventional-commits` G3 check. CI lints every commit in a pull request and its title with `burner-mcp lint --commit`.
 5. Release Please derives the next version and the changelog from these headers; a wrong type means a wrong version.
 
 | Good | Bad |

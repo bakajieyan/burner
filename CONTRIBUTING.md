@@ -36,8 +36,9 @@ All four must pass before a pull request is merged; CI runs them on Linux, macOS
 ## Branches, commits and releases
 
 - `main` is the only long-lived branch. Work on short-lived branches named per the `burner-conventional-branch` skill: `<type>/<description>` with `feature/`, `bugfix/`, `hotfix/`, `release/` or `chore/` (agent branches may use `ai/`, `claude/`, `cursor/`, ...), lowercase with hyphens.
-- Commits and pull request titles follow the `burner-conventional-commits` skill: `<type>(<scope>): <imperative summary>`, `!` or a `BREAKING CHANGE:` footer for breaking changes. Pull requests are squash-merged, so the title becomes the commit on `main`. CI checks the title and branch with `burner-mcp lint`, the same rules as `burner_commit_lint`.
-- Releases are cut by Release Please: it keeps a release PR open with the next Semantic Version and the generated `CHANGELOG.md`. Merging it tags the release; the release workflow then refuses to build unless CI passed on that exact commit, signs build provenance and publishes `release-manifest.json` tying the tag, commit, CI run and artifact digests together. Tags are never moved.
+- Commits and pull request titles follow the `burner-conventional-commits` skill: `<type>(<scope>): <imperative summary>`, `!` or a `BREAKING CHANGE:` footer for breaking changes. CI checks every commit in the pull request, the title and the branch with `burner-mcp lint`, the same rules as `burner_commit_lint`.
+- `main` only moves by fast-forward. Never squash and never create merge commits. Rebase the branch onto `main` (`git fetch && git rebase origin/main`), fix conflicts, rerun the checks and force-push the branch with `--force-with-lease`. Once CI passes, land it with `git push origin <branch>:main`, which the remote accepts only as a fast-forward. CI rejects pull requests that contain merge commits.
+- Releases are cut by Release Please: it keeps a release PR open with the next Semantic Version and the generated `CHANGELOG.md`. Fast-forwarding it into `main` tags the release; the release workflow then refuses to build unless CI passed on that exact commit, signs build provenance and publishes `release-manifest.json` tying the tag, commit, CI run and artifact digests together. Tags are never moved.
 
 ## License
 
