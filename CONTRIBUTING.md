@@ -24,6 +24,8 @@ All four must pass before a pull request is merged; CI runs them on Linux, macOS
 | `definitions/models.json` | Sample model pins for the subagents |
 | `evaluation/` | Fold-back evaluation for subagents |
 | `tools/structure-check` | Structural-limit validator run in CI |
+| `assets/readme/` | Rendered README art; edit it only by replacing the rendered files |
+| `assets/fonts/` | Brand fonts under the SIL Open Font License |
 | `scripts/install-local.ps1` | Builds and installs the plugin locally on Windows |
 
 ## Rules
