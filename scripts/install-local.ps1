@@ -30,7 +30,17 @@ function Copy-Plugin {
     $worst = ($codes | Measure-Object -Maximum).Maximum
     if ($worst -ge 8) { throw "robocopy failed with exit code $worst" }
     $pluginFiles | ForEach-Object { Copy-Item (Join-Path $root $_) (Join-Path $Destination $_) -Force }
-    Copy-Item (Join-Path $root 'bin\burner-mcp.exe') (Join-Path $Destination 'bin\burner-mcp.exe') -Force
+    Install-Binary
+}
+
+# Grok Build keeps the server running, and Windows cannot overwrite a running .exe but can rename it.
+# The renamed copy is removed on the next install, once the reloaded window has released it.
+function Install-Binary {
+    $target = Join-Path $Destination 'bin\burner-mcp.exe'
+    $retired = "$target.old"
+    Remove-Item $retired -Force -ErrorAction SilentlyContinue
+    if (Test-Path $target) { Move-Item $target $retired -Force }
+    Copy-Item (Join-Path $root 'bin\burner-mcp.exe') $target -Force
 }
 
 # On Windows the installed copy launches the .exe directly instead of relying on extension resolution.
