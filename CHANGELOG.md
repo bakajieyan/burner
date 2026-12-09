@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.2](https://github.com/bakajieyan/burner/compare/v0.0.1...v0.0.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **release:** leave workflow files out of the marketplace branch ([e651e8e](https://github.com/bakajieyan/burner/commit/e651e8ee1ec7f50b005e899f08c5999a68c1fd1a))
+* **release:** publish releases only after their assets are attached ([553e400](https://github.com/bakajieyan/burner/commit/553e40082b671a06ab789e9f6ae32d94592b421b))
+
 ## 0.0.1 (2026-12-09)
 
 
