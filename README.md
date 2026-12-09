@@ -154,7 +154,73 @@ cargo test --workspace
 cargo run -q -p structure-check
 ```
 
-### `[11]` LICENSE
+### `[11]` BUY ME A COCA-COLA ZERO
+
+If it saved you an afternoon, a Coca-Cola Zero keeps the fool building.
+
+<details>
+<summary><strong>Donation addresses</strong></summary>
+
+Send **USDC or USDT only**, on a network shown under that address. Anything else, or a network that is not listed, may be lost. No memo or tag is needed.
+
+`0x904cb9a9c21c27e49241ba9f95e5d7ad252b493f`
+
+<p>
+  <img alt="Ethereum USDC and USDT" src="https://img.shields.io/badge/Ethereum-USDC%20%C2%B7%20USDT-08080C?style=flat-square&labelColor=18181B&logo=ethereum&logoColor=white">
+  <img alt="Arbitrum One USDC and USDT" src="https://img.shields.io/badge/Arbitrum%20One-USDC%20%C2%B7%20USDT-08080C?style=flat-square&labelColor=18181B&logo=arbitrum&logoColor=white">
+  <img alt="Avalanche C-Chain USDC and USDT" src="https://img.shields.io/badge/Avalanche%20C--Chain-USDC%20%C2%B7%20USDT-08080C?style=flat-square&labelColor=18181B&logo=avalanche&logoColor=white">
+  <img alt="Optimism USDC and USDT" src="https://img.shields.io/badge/Optimism-USDC%20%C2%B7%20USDT-08080C?style=flat-square&labelColor=18181B&logo=optimism&logoColor=white">
+  <img alt="Polygon USDC and USDT" src="https://img.shields.io/badge/Polygon-USDC%20%C2%B7%20USDT-08080C?style=flat-square&labelColor=18181B&logo=polygon&logoColor=white">
+  <img alt="X Layer USDC and USDT" src="https://img.shields.io/badge/X%20Layer-USDC%20%C2%B7%20USDT-08080C?style=flat-square&labelColor=18181B">
+  <img alt="Unichain USDC" src="https://img.shields.io/badge/Unichain-USDC-08080C?style=flat-square&labelColor=18181B">
+  <img alt="Monad USDC" src="https://img.shields.io/badge/Monad-USDC-08080C?style=flat-square&labelColor=18181B">
+  <img alt="OKTC USDC and USDT" src="https://img.shields.io/badge/OKTC-USDC%20%C2%B7%20USDT-08080C?style=flat-square&labelColor=18181B">
+  <img alt="Base USDC" src="https://img.shields.io/badge/Base-USDC-08080C?style=flat-square&labelColor=18181B&logo=coinbase&logoColor=white">
+  <img alt="Polygon USDC.e" src="https://img.shields.io/badge/Polygon%20USDC.e-USDC-08080C?style=flat-square&labelColor=18181B&logo=polygon&logoColor=white">
+  <img alt="X Layer bridged USDC" src="https://img.shields.io/badge/X%20Layer%20bridged-USDC-08080C?style=flat-square&labelColor=18181B">
+  <img alt="Arc USDC" src="https://img.shields.io/badge/Arc-USDC-08080C?style=flat-square&labelColor=18181B">
+  <img alt="Optimism USDT0" src="https://img.shields.io/badge/Optimism%20USDT0-USDT-08080C?style=flat-square&labelColor=18181B&logo=optimism&logoColor=white">
+  <img alt="X Layer USDT0" src="https://img.shields.io/badge/X%20Layer%20USDT0-USDT-08080C?style=flat-square&labelColor=18181B">
+  <img alt="Unichain USDT0" src="https://img.shields.io/badge/Unichain%20USDT0-USDT-08080C?style=flat-square&labelColor=18181B">
+  <img alt="Monad USDT0" src="https://img.shields.io/badge/Monad%20USDT0-USDT-08080C?style=flat-square&labelColor=18181B">
+  <img alt="Berachain USDT0" src="https://img.shields.io/badge/Berachain%20USDT0-USDT-08080C?style=flat-square&labelColor=18181B">
+  <img alt="Plasma USDT" src="https://img.shields.io/badge/Plasma-USDT-08080C?style=flat-square&labelColor=18181B">
+  <img alt="Tempo USDT" src="https://img.shields.io/badge/Tempo-USDT-08080C?style=flat-square&labelColor=18181B">
+</p>
+
+`TQWV14xH6TA9XzFXmhaF5TNZFHUq7gMaAA`
+
+<p>
+  <img alt="Tron TRC-20 USDT" src="https://img.shields.io/badge/Tron%20TRC--20-USDT-08080C?style=flat-square&labelColor=18181B&logo=tron&logoColor=white">
+</p>
+
+`BsURK52JUENa2cXeUMmfKJSgNzLhBWKjRxyz1nCVQ7Me`
+
+<p>
+  <img alt="Solana USDC and USDT" src="https://img.shields.io/badge/Solana-USDC%20%C2%B7%20USDT-08080C?style=flat-square&labelColor=18181B&logo=solana&logoColor=white">
+</p>
+
+`UQCaLLL5BPXptkgBeLBplckwpM0cwKXAovLmf_RmUhUdgcnC`
+
+<p>
+  <img alt="TON USDT" src="https://img.shields.io/badge/TON-USDT-08080C?style=flat-square&labelColor=18181B&logo=ton&logoColor=white">
+</p>
+
+`0x9e8cc5f673d82ed6e2d6e88360a32b9af6eff33253b73dd8f0e29771a0de4407`
+
+<p>
+  <img alt="Aptos USDC and USDT" src="https://img.shields.io/badge/Aptos-USDC%20%C2%B7%20USDT-08080C?style=flat-square&labelColor=18181B&logo=aptos&logoColor=white">
+</p>
+
+`0x8c331111e6a898d2b40ec67dfb12f085b17e2db352810548b17f84ac574eab4b`
+
+<p>
+  <img alt="Sui USDC" src="https://img.shields.io/badge/Sui-USDC-08080C?style=flat-square&labelColor=18181B&logo=sui&logoColor=white">
+</p>
+
+</details>
+
+### `[12]` LICENSE
 
 Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). The BAKA name, symbol and endorsement line are not covered by the license; see [TRADEMARKS.md](TRADEMARKS.md).
 
