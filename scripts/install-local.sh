@@ -7,7 +7,7 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(CDPATH='' cd -- "$SCRIPT_DIR/.." && pwd)
 MANIFEST="$ROOT/Cargo.toml"
 
-PLUGIN_DIRS=".cursor-plugin agents assets commands definitions evaluation rules skills"
+PLUGIN_DIRS=".cursor-plugin agents assets commands definitions evaluation hooks rules skills"
 PLUGIN_FILES="mcp.json LICENSE NOTICE TRADEMARKS.md README.md CHANGELOG.md"
 
 cargo build --release --locked -p burner-mcp --manifest-path "$MANIFEST"
