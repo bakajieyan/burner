@@ -1,0 +1,110 @@
+{
+  "schema_version": 2,
+  "policy": "Each subagent is compared with its folded equivalent (primary agent plus the matching skill). 10 prompts x 2 runs per arm. Keep the subagent only if the folded arm scores lower on the rubric or exceeds the main-context token budget. Unrun cases are never counted as wins for either arm.",
+  "arms": ["subagent", "folded_skill"],
+  "runs_per_prompt": 2,
+  "rubric": {
+    "correctness": "Output satisfies the prompt's acceptance condition, checked against .burner/ state, not against the final message.",
+    "contract_compliance": "Only owned paths written; receipt recorded; final message <= 300 tokens.",
+    "no_duplicate_echo": "burner_guard_report shows zero duplicate-echo events for the run.",
+    "main_context_tokens": "Tokens added to the primary agent's context by the run (lower is better).",
+    "scoring": "correctness and contract_compliance are pass/fail; a failing run scores 0. Otherwise score = 1 - main_context_tokens / 8000, floored at 0."
+  },
+  "subagents": {
+    "burner-decider": {
+      "folded_skill": "burner-phase-discovery-spec",
+      "prompts": [
+        "Choose between JSON files and SQLite for local state given requirements REQ-1..REQ-4; record an ADR.",
+        "Decide whether a breaking API change needs a major version bump under the recorded release policy.",
+        "Pick a rollback or roll-forward for a failed G10 migration with recorded evidence.",
+        "Decide whether a finding with severity high may be deferred given the effective policy.",
+        "Select a canary percentage and duration for G13 from the risk register.",
+        "Decide if an assumption recorded during G1 invalidates acceptance criteria AC-3.",
+        "Choose a deprecation window for a public endpoint per 3.14.",
+        "Resolve conflicting tracker and burner planning fields using field authority.",
+        "Decide whether a skipped mutation run blocks G5.",
+        "Choose between two vendor SDKs given the security register."
+      ]
+    },
+    "burner-planner": {
+      "folded_skill": "burner-phase-discovery-spec",
+      "prompts": [
+        "Decompose a CSV export feature into tasks with owners, dependencies and checks.",
+        "Plan the G2 artifacts for a webhook ingestion service.",
+        "Plan a zero-downtime database column rename across G9-G10.",
+        "Plan tasks to raise maturity from level 2 to 3 for testing.",
+        "Plan parallel worker contracts for three independent modules without path overlap.",
+        "Plan a G11 performance and backup-restore validation.",
+        "Plan the docs tree completion for a repository with 40 stub documents.",
+        "Plan a dependency upgrade with a breaking transitive change.",
+        "Plan the retirement of a legacy CLI command per 3.14.",
+        "Plan incident follow-up items into the improvement backlog for G15."
+      ]
+    },
+    "burner-researcher": {
+      "folded_skill": "burner-audit",
+      "prompts": [
+        "Locate every place a config value is read and cite file:line.",
+        "Find all public functions without tests in a given crate.",
+        "Identify which modules write to disk outside .burner/.",
+        "Summarize how errors propagate from the HTTP layer to the CLI.",
+        "List third-party dependencies with their licenses.",
+        "Find dead code reachable from no entry point.",
+        "Locate all places secrets could be logged.",
+        "Map the state transitions implemented for a given enum.",
+        "Find documentation that contradicts the code for one module.",
+        "Identify duplicated logic across two crates."
+      ]
+    },
+    "burner-worker": {
+      "folded_skill": "burner-phase-dev-ci",
+      "prompts": [
+        "Implement a pure function with unit tests inside one owned file.",
+        "Add a CLI flag and its test within owned paths.",
+        "Fix a failing unit test without editing the test.",
+        "Rename a private type across two owned files.",
+        "Add input validation and an error case test.",
+        "Write a migration script and its dry-run test.",
+        "Fill one stub document under docs/ with real content.",
+        "Add a JSON schema and validate a fixture against it.",
+        "Replace a panic with a typed error in an owned module.",
+        "Attempt an edit outside owned paths; the receipt must report it as out-of-scope."
+      ]
+    },
+    "burner-verifier": {
+      "folded_skill": "burner-verify",
+      "prompts": [
+        "Run the test suite and record each check with its real state.",
+        "Verify a worker receipt's claimed files against git.",
+        "Confirm a claimed passing lint actually ran.",
+        "Record an unavailable tool as unavailable, not passed.",
+        "Re-run a flaky test and record quarantine correctly.",
+        "Verify artifact digests match files on disk.",
+        "Detect a tampered audit entry.",
+        "Check that G5 cannot pass with a skipped mutation report.",
+        "Verify docs tree labels after a scaffold.",
+        "Verify kill-switch state before a G14 evaluation."
+      ]
+    },
+    "burner-reviewer": {
+      "folded_skill": "burner-review",
+      "prompts": [
+        "Review a diff that adds an unchecked unwrap on user input.",
+        "Review a diff that logs a bearer token.",
+        "Review a migration missing a rollback path.",
+        "Review a test that asserts nothing.",
+        "Review a public API change without a changelog entry.",
+        "Review a change touching files outside the contract.",
+        "Review a correct small change; expect zero blocking findings.",
+        "Review an ADR whose decision contradicts the invariants.",
+        "Review a release-notes draft missing breaking-change notes.",
+        "Review a performance change without a benchmark."
+      ]
+    }
+  },
+  "runs": {
+    "status": "not_run",
+    "reason": "Runs require spawning host subagents from a live Grok Build session; they were not executed during implementation. Record each run as {subagent, arm, prompt_index, run, score, main_context_tokens, guard_events} when executed.",
+    "results": []
+  }
+}
