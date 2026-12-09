@@ -18,6 +18,7 @@ permissions:
   actions: read
   id-token: write
   attestations: write
+  artifact-metadata: write
 
 env:
   TAG: ${{ inputs.tag }}
@@ -29,7 +30,7 @@ jobs:
     outputs:
       ci_run: ${{ steps.ci.outputs.run }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Tag points to the tested commit
@@ -51,17 +52,17 @@ jobs:
         include:
           - { target: x86_64-pc-windows-msvc, os: windows-latest, slot: windows-x64, ext: .exe }
           - { target: aarch64-pc-windows-msvc, os: windows-11-arm, slot: windows-arm64, ext: .exe }
-          - { target: x86_64-apple-darwin, os: macos-15-intel, slot: darwin-x64, ext: "" }
+          - { target: x86_64-apple-darwin, os: macos-26-intel, slot: darwin-x64, ext: "" }
           - { target: aarch64-apple-darwin, os: macos-latest, slot: darwin-arm64, ext: "" }
           - { target: x86_64-unknown-linux-gnu, os: ubuntu-22.04, slot: linux-x64, ext: "" }
           - { target: aarch64-unknown-linux-gnu, os: ubuntu-22.04-arm, slot: linux-arm64, ext: "" }
           - { target: x86_64-unknown-linux-musl, os: ubuntu-latest, slot: linux-x64-musl, ext: "" }
-          - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm, slot: linux-arm64-musl, ext: "" }
+          - { target: aarch64-unknown-linux-musl, os: ubuntu-26.04-arm, slot: linux-arm64-musl, ext: "" }
     runs-on: ${{ matrix.os }}
     env:
       BURNER_GIT_SHA: ${{ inputs.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
       - uses: dtolnay/rust-toolchain@stable
@@ -79,7 +80,7 @@ jobs:
           for b in burner-mcp burner-control-plane; do
             cp "target/${{ matrix.target }}/release/$b${{ matrix.ext }}" "$out/"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.slot }}
           path: dist/${{ matrix.slot }}
@@ -97,7 +98,7 @@ jobs:
       matrix:
         slot: [windows-x64, windows-arm64]
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: ${{ matrix.slot }}
           path: dist
@@ -107,7 +108,7 @@ jobs:
           [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\sign.pfx", [Convert]::FromBase64String($env:SIGN_CERT))
           $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
           & $signtool sign /f "$env:RUNNER_TEMP\sign.pfx" /p $env:SIGN_PASSWORD /fd sha256 /tr http://timestamp.digicert.com /td sha256 dist\*.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.slot }}
           path: dist
@@ -124,10 +125,10 @@ jobs:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           pattern: darwin-*
@@ -156,7 +157,7 @@ jobs:
           xcrun notarytool submit "burner-$TAG-macos-universal.dmg" --apple-id "$APPLE_ID" \
             --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
           xcrun stapler staple "burner-$TAG-macos-universal.dmg"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dmg
           path: burner-*.dmg
@@ -165,10 +166,10 @@ jobs:
     needs: [verify, build, sign-windows, dmg]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
       - name: Tag matches workspace version
@@ -217,7 +218,7 @@ jobs:
               artifacts: ($sums | split("\n") | map(select(length > 0) | split("  ") | {file: .[1], sha256: .[0]}))}' \
             > release/release-manifest.json
       - name: Sign build provenance
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest@v4
         with:
           subject-path: "release/*"
       # Each release is one commit on top of the previous marketplace commit, so the branch
