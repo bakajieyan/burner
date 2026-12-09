@@ -141,7 +141,7 @@ fn stop_hook_babysits_active_change_and_respects_holds() {
         json!({})
     );
     assert_eq!(
-        run_stop_hook(&root, r#"{"status":"completed","loop_count":5}"#),
+        run_stop_hook(&root, r#"{"status":"completed","loop_count":20}"#),
         json!({})
     );
 
@@ -160,7 +160,7 @@ fn stop_hook_babysits_active_change_and_respects_holds() {
     );
     assert_eq!(
         run_stop_hook(&root, r#"{"status":"completed","loop_count":0}"#),
-        json!({})
+        json!({"followup_message": "/burner next"})
     );
     let _ = fs::remove_dir_all(&root);
 }

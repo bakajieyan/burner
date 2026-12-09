@@ -90,19 +90,13 @@ fn hook_stop(engine: &BurnerEngine) -> Value {
     let input = read_hook_input();
     let status = input["status"].as_str().unwrap_or("completed");
     let loops = input["loop_count"].as_u64().unwrap_or(0);
-    if status != "completed" || loops >= 5 {
+    if status != "completed" || loops >= 20 {
         return json!({});
     }
     let Ok(state) = engine.state() else {
         return json!({});
     };
     if state.completed || !active_kill_switches(&state).is_empty() {
-        return json!({});
-    }
-    let Ok(next) = engine.next() else {
-        return json!({});
-    };
-    if next.staged_approvals > 0 && !next.ready_to_advance {
         return json!({});
     }
     json!({"followup_message": "/burner next"})
