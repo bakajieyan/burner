@@ -34,12 +34,12 @@ function Copy-Plugin {
 }
 
 # Grok Build keeps the server running, and Windows cannot overwrite a running .exe but can rename it.
-# The renamed copy is removed on the next install, once the reloaded window has released it.
+# Each renamed copy gets a unique name because older servers may still hold earlier ones;
+# copies that are no longer running are removed on the next install.
 function Install-Binary {
     $target = Join-Path $Destination 'bin\burner-mcp.exe'
-    $retired = "$target.old"
-    Remove-Item $retired -Force -ErrorAction SilentlyContinue
-    if (Test-Path $target) { Move-Item $target $retired -Force }
+    Get-ChildItem "$target.old*" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+    if (Test-Path $target) { Move-Item $target "$target.old-$(Get-Date -Format yyyyMMddHHmmss)" }
     Copy-Item (Join-Path $root 'bin\burner-mcp.exe') $target -Force
 }
 
