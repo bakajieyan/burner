@@ -1,0 +1,128 @@
+<div align="left">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="./assets/readme/header.png" />
+    <img width="100%" src="./assets/readme/header.gif" alt="BURNER — strict 11-phase delivery gates. A BAKA product. A halftone flame jets from a burner nozzle." />
+  </picture>
+</div>
+
+<br>
+
+<div align="left">
+  <img src="https://img.shields.io/badge/GROK%20BUILD-PLUGIN-18181B?style=for-the-badge&labelColor=08080C" alt="Grok Build plugin" />
+  <img src="https://img.shields.io/badge/RUST-1.85%2B-18181B?style=for-the-badge&labelColor=08080C&logo=rust&logoColor=FFFFFF" alt="Rust 1.85+" />
+  <img src="https://img.shields.io/badge/LICENSE-APACHE--2.0-18181B?style=for-the-badge&labelColor=08080C" alt="Apache-2.0" />
+  <img src="https://img.shields.io/badge/TOKENS-BURNED-FF3B1A?style=for-the-badge&labelColor=08080C" alt="Tokens: burned" />
+</div>
+
+---
+
+**Burner** is a Grok Build plugin that walks one software change at a time through a strict 11-phase lifecycle with gates G0–G15. A Rust MCP server records requirements, artifacts, checks, approvals and audit entries under `.burner/` in your workspace, and refuses to pass a gate without recorded evidence.
+
+> *Burns tokens, not production.*
+
+### `[00]` WHY "BURNER"
+
+It is called Burner because it might burn many tokens. Every gate wants real evidence: artifacts on disk, checks that actually ran, an independent review, a completeness ledger, a filled-in docs tree. The agent produces all of it, records it, and re-evaluates until the gate passes. That costs tokens. A production incident costs more.
+
+Burner burns them on purpose, and only once:
+
+- **No duplicate echo.** Mutating tools return IDs and status, and agents reference those IDs instead of repeating stored content. The guard telemetry counts every duplicate echo it catches.
+- **Budgets.** Tool responses carry a summary of about 2k tokens, with a hard cap of 8k; anything larger is offloaded to a blob and paged.
+- **Delegation only when it pays.** Subagents run one level deep under a worker contract, with a task prompt of at most 500 tokens and a receipt of at most 300.
+
+### `[01]` WHAT IT DOES
+
+- **Strict, no waivers.** Only a `passed` check counts. `not_executed`, `unavailable` and the other nine states never pass a gate.
+- **Evidence is real.** Artifacts are registered with a SHA-256 digest of the file on disk; tampering or rollback invalidates later evidence.
+- **Non-blocking.** The agent never stops to ask. Ambiguities become recorded assumptions, and operations that need a human (production deployments, destructive database operations, credential changes, external publication) are staged under `.burner/staged/` for you to run.
+- **One command.** `/burner` identifies the current phase and does the next step.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="./assets/readme/diagram-lifecycle.png" />
+  <img width="100%" src="./assets/readme/diagram-lifecycle.gif" alt="Lifecycle: phases 1 to 3 (discovery, domain-driven design, formal specification; gates G0 to G2), phases 4 to 6 (TDD and trunk development, CI and QA, trunk validation and build; gates G3 to G8), phases 7 to 10 (environment promotion, release management, canary, production; gates G9 to G14) and phase 11 (maintenance; gate G15). Rollback and roll-forward invalidate later gates, artifacts and checks." />
+</picture>
+
+| Phases | Gates | Skill |
+| --- | --- | --- |
+| 1–3 Discovery, domain-driven design, formal specification | G0–G2 | `burner-phase-discovery-spec` |
+| 4–6 TDD and trunk development, CI and QA, trunk validation and build | G3–G8 | `burner-phase-dev-ci` |
+| 7–10 Environment promotion, release management, canary, production | G9–G14 | `burner-phase-release-prod` |
+| 11 Maintenance and improvement | G15 | `burner-phase-maintain` |
+
+### `[02]` ARCHITECTURE
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="./assets/readme/diagram-architecture.png" />
+  <img width="100%" src="./assets/readme/diagram-architecture.gif" alt="Architecture: the Grok Build agent (the /burner command, rules, eight skills, six subagents) talks to burner-mcp over stdio. burner-mcp writes .burner/ (state.json, the hash-chained audit log, blobs and staged approvals) atomically under a lock, and optionally syncs with a self-hosted control plane over HMAC-signed HTTP. A human approves staged operations with the burner-mcp CLI." />
+</picture>
+
+### `[03]` GATES
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="./assets/readme/diagram-gates.png" />
+  <img width="100%" src="./assets/readme/diagram-gates.gif" alt="Gate evaluation: artifacts whose SHA-256 matches the file on disk, checks where only passed counts, no open blocking findings, human-decided revision-bound approvals and no active kill switches feed a gate. It either passes to burner_phase_transition or blocks with listed reasons and no waiver." />
+</picture>
+
+### `[04]` INSTALL
+
+From the Grok Build marketplace, install **Burner**. To install manually, download `burner-plugin-<version>.zip` from [GitHub Releases](https://github.com/bakajieyan/burner/releases), verify it against `SHA256SUMS`, and unpack it as a local plugin.
+
+The plugin ships prebuilt binaries for Windows x64, Linux x64/arm64 and macOS x64/arm64. `bin/burner-mcp` picks the right one on Linux and macOS; Windows uses `bin/burner-mcp.exe`.
+
+To build and install from source (Rust 1.85+) on Windows:
+
+```powershell
+./scripts/install-local.ps1
+```
+
+It builds `burner-mcp` in release mode and copies the plugin into `~/.cursor/plugins/local/burner`. Reload the window afterwards.
+
+### `[05]` USE
+
+Run `/burner` in a workspace. Burner auto-initializes `.burner/`, reports the current phase and the next missing gate requirement, and works through it.
+
+Human-only steps are staged. Approve or reject a staged operation from a terminal:
+
+```sh
+burner-mcp approval <approval-id> --approve --approver "Your Name"
+burner-mcp execution <approval-id> --result "deployed v1.2.0 to staging"
+```
+
+Six subagents ship in `agents/` with sample model pins in `definitions/models.json`: decider, planner and researcher (Opus, readonly), worker (Haiku), verifier (Sonnet, runs checks, no source edits) and reviewer (Sonnet, readonly). By default the primary agent works with the skills alone.
+
+### `[06]` CONTROL PLANE (OPTIONAL)
+
+`burner-control-plane` is a self-hosted HTTP server for teams. It serves signed policy bundles, kill switches, a metadata-only audit ingest and tracker sync deduplication. Policy layers only tighten the baseline.
+
+```sh
+BURNER_CP_ADDR=127.0.0.1:8787 \
+BURNER_CP_DATA_DIR=./cp-data \
+BURNER_CP_SIGNING_KEY=<org-signing-key> \
+BURNER_CP_ADMIN_TOKEN=<admin-token> \
+burner-control-plane
+```
+
+Set the plugin variable `BURNER_CONTROL_PLANE_URL` to the server URL, and `BURNER_CP_PINNED_KEY` (the same signing key) in the environment that launches Grok Build. If the cached bundle is older than 24 hours, the team layer is ignored and results carry a `control-plane-stale` note; cached kill switches stay in force regardless of age. The client is plain HTTP; see [SECURITY.md](SECURITY.md).
+
+### `[07]` DEVELOPMENT
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cargo run -q -p structure-check
+```
+
+
+### `[08]` LICENSE
+
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). The BAKA name, symbol and endorsement line are not covered by the license; see [TRADEMARKS.md](TRADEMARKS.md).
+
+---
+
+<div align="left">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="./assets/readme/footer.png" />
+    <img width="100%" src="./assets/readme/footer.gif" alt="Burner, a BAKA product." />
+  </picture>
+</div>
