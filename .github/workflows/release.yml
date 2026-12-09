@@ -188,13 +188,14 @@ jobs:
         with:
           subject-path: "release/*"
       # Each release is one commit on top of the previous marketplace commit, so the branch
-      # only ever fast-forwards.
+      # only ever fast-forwards. It leaves out .github: GITHUB_TOKEN may not push workflow files.
       - name: Publish marketplace branch
         run: |
           git config user.name "burner-release"
           git config user.email "burner-release@users.noreply.github.com"
           git add -f bin/burner-mcp.exe bin/*/burner-mcp bin/*/burner-mcp.exe
           git update-index --chmod=+x bin/burner-mcp bin/*/burner-mcp
+          git rm -r -q --cached .github
           tree=$(git write-tree)
           git fetch origin marketplace || true
           parent=$(git rev-parse -q --verify FETCH_HEAD || true)
