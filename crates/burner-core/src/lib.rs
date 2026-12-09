@@ -5,6 +5,7 @@ pub mod conventions;
 pub mod crypto;
 pub mod docs;
 pub mod engine;
+pub mod environments;
 pub mod git;
 pub mod http;
 pub mod model;

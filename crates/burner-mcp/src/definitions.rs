@@ -60,7 +60,7 @@ fn lifecycle_and_evidence_tools(p: &Primitives) -> Vec<Value> {
             "evidence": arr, "expiry_hours": {"type": "integer"}, "artifact_digest": s, "migration_version": s
         }), &["category", "action", "resource", "environment", "risk", "impact", "alternatives", "reversibility"], false),
         tool("burner_practice_record", "Record an engineering-practice record; the payload must carry that practice's required fields.", json!({
-            "practice": {"type": "string", "enum": ["feature-flag", "dependency", "contract", "slo", "disaster-recovery", "chaos-experiment", "deprecation", "analytics", "modernization", "retirement", "canonical-json"]},
+            "practice": {"type": "string", "enum": ["feature-flag", "dependency", "contract", "slo", "disaster-recovery", "chaos-experiment", "deprecation", "analytics", "modernization", "retirement", "canonical-json", "environment"]},
             "kind": s, "summary": s, "payload": {"type": "object"}
         }), &["practice", "summary", "payload"], false),
         tool("burner_json_validate", "Validate a JSON definition against a JSON Schema and record the result as a check.", json!({"definition_path": s, "schema_path": s, "gate": gate}), &["definition_path", "schema_path"], false),

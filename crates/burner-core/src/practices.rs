@@ -1,6 +1,6 @@
 //! Required fields for engineering-practice records (feature flags, dependencies,
 //! contracts, SLOs, disaster recovery, chaos, deprecation, analytics, modernization,
-//! retirement, canonical JSON).
+//! retirement, canonical JSON, environments).
 
 use serde_json::{Map, Value};
 
@@ -15,6 +15,7 @@ pub const ANALYTICS: &str = "analytics";
 pub const MODERNIZATION: &str = "modernization";
 pub const RETIREMENT: &str = "retirement";
 pub const CANONICAL_JSON: &str = "canonical-json";
+pub const ENVIRONMENT: &str = "environment";
 
 pub const FEATURE_FLAG_LIFECYCLE: &[&str] = &[
     "created",
@@ -185,6 +186,11 @@ const PRACTICE_SPECS: &[PracticeSpec] = &[
         title: "JSON-canonical artifacts",
         keys: &["definition_path", "schema_path", "validation_check_id"],
     },
+    PracticeSpec {
+        practice: ENVIRONMENT,
+        title: "Environment strategy",
+        keys: crate::environments::KEYS,
+    },
 ];
 
 /// Returns `(title, required payload keys)`.
@@ -242,6 +248,9 @@ pub fn validate(practice: &str, payload: &Value) -> Result<Vec<String>, String> 
         _ => None,
     };
     problems.extend(practice_problem);
+    if practice == ENVIRONMENT {
+        problems.extend(crate::environments::problems(obj));
+    }
     Ok(problems)
 }
 
