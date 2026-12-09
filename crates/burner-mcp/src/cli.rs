@@ -1,6 +1,9 @@
 use crate::SERVER_NAME;
 use burner_core::conventions::{is_conventional_branch, is_conventional_commit};
+use burner_core::engine::active_kill_switches;
 use burner_core::BurnerEngine;
+use serde_json::{json, Value};
+use std::io::Read;
 
 /// Human and CI operations. Agents must never run approval or execution: a conversational
 /// yes is not an approval.
@@ -10,7 +13,8 @@ pub fn run(engine: &BurnerEngine, args: &[String]) -> i32 {
         "approval" => approval(engine, args),
         "execution" => execution(engine, args),
         "lint" => lint(args),
-        _ => Err("usage: burner-mcp [--version | approval ... | execution ... | lint ...]; with no arguments it serves MCP over stdio".into()),
+        "hook" => hook(engine, args),
+        _ => Err("usage: burner-mcp [--version | approval ... | execution ... | lint ... | hook stop]; with no arguments it serves MCP over stdio".into()),
     };
     match result {
         Ok(msg) => {
@@ -64,4 +68,42 @@ fn lint(args: &[String]) -> Result<String, String> {
         return Err(format!("not a Conventional Branch name: {b}"));
     }
     Ok("conventions: ok".into())
+}
+
+fn hook(engine: &BurnerEngine, args: &[String]) -> Result<String, String> {
+    if args.get(1).map(String::as_str) != Some("stop") {
+        return Err("usage: burner-mcp hook stop".into());
+    }
+    Ok(hook_stop(engine).to_string())
+}
+
+fn read_hook_input() -> Value {
+    let mut raw = String::new();
+    let _ = std::io::stdin().read_to_string(&mut raw);
+    serde_json::from_str(&raw).unwrap_or(Value::Null)
+}
+
+fn hook_stop(engine: &BurnerEngine) -> Value {
+    if !engine.storage.state_exists() {
+        return json!({});
+    }
+    let input = read_hook_input();
+    let status = input["status"].as_str().unwrap_or("completed");
+    let loops = input["loop_count"].as_u64().unwrap_or(0);
+    if status != "completed" || loops >= 5 {
+        return json!({});
+    }
+    let Ok(state) = engine.state() else {
+        return json!({});
+    };
+    if state.completed || !active_kill_switches(&state).is_empty() {
+        return json!({});
+    }
+    let Ok(next) = engine.next() else {
+        return json!({});
+    };
+    if next.staged_approvals > 0 && !next.ready_to_advance {
+        return json!({});
+    }
+    json!({"followup_message": "/burner next"})
 }
