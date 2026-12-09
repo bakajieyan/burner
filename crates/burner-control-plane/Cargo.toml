@@ -1,0 +1,18 @@
+[package]
+name = "burner-control-plane"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "burner-control-plane"
+path = "src/main.rs"
+
+[dependencies]
+burner-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true

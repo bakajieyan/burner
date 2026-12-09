@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/burner-core",
     "crates/burner-mcp",
+    "crates/burner-control-plane",
 ]
 
 [workspace.package]
