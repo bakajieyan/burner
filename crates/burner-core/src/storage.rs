@@ -1,69 +1,22 @@
 use crate::crypto::sha256_hex;
 use crate::model::{BurnerState, GuardTelemetryEvent, TrackerSyncOutboxItem};
 pub use crate::paths::{is_secret_path, normalize_rel_path};
+pub use crate::storage_lock::StateLock;
+use crate::storage_lock::{acquire_state_lock, rename_with_retry};
 use std::fs::{self, OpenOptions};
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::path::{Path, PathBuf};
-use std::thread::sleep;
-use std::time::{Duration, SystemTime};
-
-const LOCK_STALE_AFTER: Duration = Duration::from_secs(30);
-const LOCK_ATTEMPTS: u32 = 120;
+use std::sync::{Mutex, RwLock};
 
 pub struct BurnerStorage {
     pub workspace_root: PathBuf,
     pub burner_dir: PathBuf,
-}
-
-/// Exclusive lock on `.burner/state.lock`; released on drop.
-pub struct StateLock {
-    path: PathBuf,
-}
-
-impl StateLock {
-    /// `Ok(None)` means the lock is held; a stale holder is removed, otherwise this waits briefly.
-    fn try_acquire(path: &Path, attempt: u32) -> std::io::Result<Option<Self>> {
-        match OpenOptions::new().write(true).create_new(true).open(path) {
-            Ok(mut f) => {
-                let _ = writeln!(f, "{}", std::process::id());
-                Ok(Some(Self {
-                    path: path.to_path_buf(),
-                }))
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-                clear_stale_or_wait(path, attempt);
-                Ok(None)
-            }
-            Err(e) => Err(e),
-        }
-    }
-}
-
-fn backoff_ms(attempt: u32) -> u64 {
-    2u64.saturating_mul(1u64 << attempt.min(5)).min(50)
-}
-
-fn clear_stale_or_wait(path: &Path, attempt: u32) {
-    let stale = fs::metadata(path)
-        .and_then(|m| m.modified())
-        .ok()
-        .and_then(|m| SystemTime::now().duration_since(m).ok())
-        .is_some_and(|age| age > LOCK_STALE_AFTER);
-    if stale {
-        let _ = fs::remove_file(path);
-    } else {
-        sleep(Duration::from_millis(backoff_ms(attempt)));
-    }
-}
-
-impl Drop for StateLock {
-    fn drop(&mut self) {
-        let _ = fs::remove_file(&self.path);
-    }
+    state_lock: Mutex<()>,
+    state_io: RwLock<()>,
 }
 
 fn io_err(e: impl std::fmt::Display) -> std::io::Error {
-    std::io::Error::new(std::io::ErrorKind::InvalidData, e.to_string())
+    std::io::Error::new(ErrorKind::InvalidData, e.to_string())
 }
 
 impl BurnerStorage {
@@ -72,6 +25,8 @@ impl BurnerStorage {
         Self {
             workspace_root,
             burner_dir,
+            state_lock: Mutex::new(()),
+            state_io: RwLock::new(()),
         }
     }
 
@@ -120,20 +75,13 @@ impl BurnerStorage {
         self.state_path().exists()
     }
 
-    pub fn lock(&self) -> std::io::Result<StateLock> {
+    pub fn lock(&self) -> std::io::Result<StateLock<'_>> {
         self.ensure_dirs()?;
-        let path = self.burner_dir.join("state.lock");
-        (0..LOCK_ATTEMPTS)
-            .find_map(|attempt| StateLock::try_acquire(&path, attempt).transpose())
-            .unwrap_or_else(|| {
-                Err(std::io::Error::new(
-                    std::io::ErrorKind::WouldBlock,
-                    "state.lock is held by another burner process",
-                ))
-            })
+        acquire_state_lock(&self.state_lock, &self.burner_dir.join("state.lock"))
     }
 
     pub fn load_state(&self) -> std::io::Result<BurnerState> {
+        let _read = self.state_io.read().unwrap_or_else(|p| p.into_inner());
         let data = fs::read_to_string(self.state_path())?;
         serde_json::from_str(&data).map_err(io_err)
     }
@@ -150,7 +98,8 @@ impl BurnerStorage {
             f.write_all(json.as_bytes())?;
             f.sync_all()?;
         }
-        fs::rename(&tmp, self.state_path())
+        let _write = self.state_io.write().unwrap_or_else(|p| p.into_inner());
+        rename_with_retry(&tmp, &self.state_path())
     }
 
     pub fn write_blob(&self, bytes: &[u8]) -> std::io::Result<String> {

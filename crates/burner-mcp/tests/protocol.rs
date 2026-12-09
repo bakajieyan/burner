@@ -64,3 +64,53 @@ fn assert_structured_content(c: &mut Client) {
     assert_eq!(eres["isError"], true);
     assert!(eres.get("structuredContent").is_none());
 }
+
+#[test]
+fn intensive_parallel_mcp_calls_preserve_all_updates() {
+    use std::io::{BufRead, BufReader};
+    use std::process::{Command, Stdio};
+
+    let root = workspace("parallel_mcp");
+    let mut child = Command::new(env!("CARGO_BIN_EXE_burner-mcp"))
+        .env("BURNER_WORKSPACE", &root)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("spawn burner-mcp");
+    let mut stdin = child.stdin.take().unwrap();
+    send_parallel_burst(&mut stdin, 20);
+    drop(stdin);
+
+    let reader = BufReader::new(child.stdout.take().unwrap());
+    let responses: Vec<Value> = reader
+        .lines()
+        .map(|l| serde_json::from_str(&l.unwrap()).unwrap())
+        .collect();
+    let _ = child.wait();
+    assert_eq!(responses.len(), 40);
+    for resp in &responses {
+        assert_eq!(resp["result"]["isError"], false, "failed response: {resp}");
+    }
+    let mut c = Client::start(&root);
+    let (is_error, state) = c.call("burner_state_get", json!({"section": "assumptions"}));
+    assert!(!is_error, "state_get failed: {state}");
+    assert_eq!(state["total"], 21, "auto-init + 20 assumptions: {state}");
+    let _ = fs::remove_dir_all(&root);
+}
+
+fn send_parallel_burst(stdin: &mut impl std::io::Write, pairs: usize) {
+    for i in 0..pairs {
+        let write_req = json!({
+            "jsonrpc": "2.0", "id": i * 2 + 1, "method": "tools/call",
+            "params": {"name": "burner_assumption_record", "arguments": {"text": format!("parallel assumption {i}")}}
+        });
+        let read_req = json!({
+            "jsonrpc": "2.0", "id": i * 2 + 2, "method": "tools/call",
+            "params": {"name": "burner_next", "arguments": {}}
+        });
+        writeln!(stdin, "{write_req}").unwrap();
+        writeln!(stdin, "{read_req}").unwrap();
+    }
+    stdin.flush().unwrap();
+}
