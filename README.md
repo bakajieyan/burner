@@ -18,7 +18,7 @@
 
 **Burner** is a Grok Build plugin that walks one software change at a time through a strict 11-phase lifecycle with gates G0–G15. A Rust MCP server records requirements, artifacts, checks, approvals and audit entries under `.burner/` in your workspace, and refuses to pass a gate without recorded evidence.
 
-> *Burns tokens, not production.*
+> _Burns tokens, not production._
 
 ### `[00]` WHY "BURNER"
 
@@ -44,12 +44,12 @@ Burner burns them on purpose, and only once:
   <img width="100%" src="./assets/readme/diagram-lifecycle.gif" alt="Lifecycle: phases 1 to 3 (discovery, domain-driven design, formal specification; gates G0 to G2), phases 4 to 6 (TDD and trunk development, CI and QA, trunk validation and build; gates G3 to G8), phases 7 to 10 (environment promotion, release management, canary, production; gates G9 to G14) and phase 11 (maintenance; gate G15). Rollback and roll-forward invalidate later gates, artifacts and checks." />
 </picture>
 
-| Phases | Gates | Skill |
-| --- | --- | --- |
-| 1–3 Discovery, domain-driven design, formal specification | G0–G2 | `burner-phase-discovery-spec` |
-| 4–6 TDD and trunk development, CI and QA, trunk validation and build | G3–G8 | `burner-phase-dev-ci` |
-| 7–10 Environment promotion, release management, canary, production | G9–G14 | `burner-phase-release-prod` |
-| 11 Maintenance and improvement | G15 | `burner-phase-maintain` |
+| Phases                                                               | Gates  | Skill                         |
+| -------------------------------------------------------------------- | ------ | ----------------------------- |
+| 1–3 Discovery, domain-driven design, formal specification            | G0–G2  | `burner-phase-discovery-spec` |
+| 4–6 TDD and trunk development, CI and QA, trunk validation and build | G3–G8  | `burner-phase-dev-ci`         |
+| 7–10 Environment promotion, release management, canary, production   | G9–G14 | `burner-phase-release-prod`   |
+| 11 Maintenance and improvement                                       | G15    | `burner-phase-maintain`       |
 
 The phase skills call on the supporting skills `burner-audit`, `burner-review`, `burner-verify`, `burner-completeness`, `burner-environments`, `burner-conventional-branch`, `burner-conventional-commits`, `burner-integration-tests`, `burner-internal-comms` and `burner-logging`.
 
