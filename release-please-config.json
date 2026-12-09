@@ -19,6 +19,7 @@
   ],
   "packages": {
     ".": {
+      "initial-version": "0.0.1",
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
         { "type": "toml", "path": "Cargo.toml", "jsonpath": "$.workspace.package.version" },
