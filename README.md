@@ -9,7 +9,7 @@
 
 <div align="left">
   <img src="https://img.shields.io/badge/GROK%20BUILD-PLUGIN-18181B?style=for-the-badge&labelColor=08080C" alt="Grok Build plugin" />
-  <img src="https://img.shields.io/badge/RUST-1.85%2B-18181B?style=for-the-badge&labelColor=08080C&logo=rust&logoColor=FFFFFF" alt="Rust 1.85+" />
+  <img src="https://img.shields.io/badge/RUST-1.88%2B-18181B?style=for-the-badge&labelColor=08080C&logo=rust&logoColor=FFFFFF" alt="Rust 1.88+" />
   <img src="https://img.shields.io/badge/LICENSE-APACHE--2.0-18181B?style=for-the-badge&labelColor=08080C" alt="Apache-2.0" />
   <img src="https://img.shields.io/badge/TOKENS-BURNED-FF3B1A?style=for-the-badge&labelColor=08080C" alt="Tokens: burned" />
 </div>
@@ -101,7 +101,7 @@ The plugin ships native `burner-mcp` binaries for Windows, macOS, Linux (glibc) 
 
 Every release also attaches standalone archives of `burner-mcp` and `burner-control-plane` for each platform (`burner-<version>-<os>-<arch>.zip` or `.tar.gz`). Windows binaries are code-signed only when the release is approved in the protected `release-signing` environment. Without that approval they ship unsigned.
 
-To build and install from source (Rust 1.85+):
+To build and install from source (Rust 1.88+):
 
 ```powershell
 # Windows
