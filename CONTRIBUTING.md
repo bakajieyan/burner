@@ -20,7 +20,7 @@ All four must pass before a pull request is merged; CI runs them on Linux and Wi
 | `crates/burner-core` | Lifecycle engine, storage, audit chain, docs validator |
 | `crates/burner-mcp` | MCP stdio server and CLI |
 | `crates/burner-control-plane` | Self-hosted control-plane HTTP server |
-| `agents/`, `skills/`, `rules/`, `commands/` | Plugin assets loaded by Grok Build |
+| `agents/`, `skills/`, `rules/`, `commands/`, `hooks/` | Plugin assets loaded by Grok Build |
 | `definitions/models.json` | Sample model pins for the subagents |
 | `evaluation/` | Fold-back evaluation for subagents |
 | `tools/structure-check` | Structural-limit validator run in CI |
