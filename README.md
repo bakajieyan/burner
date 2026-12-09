@@ -117,7 +117,7 @@ Both scripts build `burner-mcp` in release mode and copy the plugin into `~/.cur
 
 ### `[08]` USE
 
-Run `/burner` in a workspace. Burner auto-initializes `.burner/`, reports the current phase and the next missing gate requirement, and works through it.
+Run `/burner` in a workspace. Burner auto-initializes `.burner/`, reports the current phase and the next missing gate requirement, and works through it. The plugin's `stop` hook (`hooks/hooks.json`, running `bin/burner-mcp hook stop`) keeps an active change moving across turns; it stops at completion, on a kill switch, on a staged human approval, or after five follow-ups.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="./assets/readme/diagram-approvals.png" />
