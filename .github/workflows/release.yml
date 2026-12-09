@@ -201,7 +201,11 @@ jobs:
           parent=$(git rev-parse -q --verify FETCH_HEAD || true)
           commit=$(git commit-tree "$tree" ${parent:+-p "$parent"} -m "chore(release): $TAG plugin binaries")
           git push origin "$commit:refs/heads/marketplace"
-      - name: Attach assets to the Release Please release
+      # Releases are immutable once published, so Release Please creates a draft and the
+      # assets go up before publishing.
+      - name: Attach assets and publish the Release Please draft
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" release/*
+        run: |
+          gh release upload "$TAG" release/*
+          gh release edit "$TAG" --draft=false
