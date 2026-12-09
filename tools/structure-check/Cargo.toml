@@ -8,4 +8,4 @@ description = "Enforces the AGENTS.md structural limits on the workspace's Rust 
 
 [dependencies]
 proc-macro2 = { version = "1", features = ["span-locations"] }
-syn = { version = "2", features = ["full", "visit"] }
+syn = { version = "3", features = ["full", "visit"] }
