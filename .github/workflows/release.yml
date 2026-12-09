@@ -36,12 +36,18 @@ jobs:
       - name: Tag points to the tested commit
         run: test "$(git rev-list -n 1 "$TAG")" = "$SHA"
       - id: ci
-        name: CI passed on that commit
+        name: Required CI jobs passed on that commit
         env:
           GH_TOKEN: ${{ github.token }}
+          # Keep in sync with the required status checks of the main ruleset.
+          REQUIRED: '["check (ubuntu-latest)", "check (windows-latest)", "conventions"]'
         run: |
-          run=$(gh run list --workflow ci.yml --commit "$SHA" --status success --limit 1 --json databaseId -q '.[0].databaseId')
-          test -n "$run" || { echo "no successful ci run for $SHA"; exit 1; }
+          run=""
+          for id in $(gh run list --workflow ci.yml --commit "$SHA" --limit 10 --json databaseId -q '.[].databaseId'); do
+            missing=$(gh run view "$id" --json jobs | jq --argjson req "$REQUIRED" '$req - [.jobs[] | select(.conclusion == "success") | .name] | length')
+            [ "$missing" = 0 ] && { run=$id; break; }
+          done
+          test -n "$run" || { echo "no ci run on $SHA passed $REQUIRED"; exit 1; }
           echo "run=$run" >> "$GITHUB_OUTPUT"
 
   build:
