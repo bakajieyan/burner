@@ -36,6 +36,8 @@ Burner burns them on purpose, and only once:
 - **Evidence is real.** Artifacts are registered with a SHA-256 digest of the file on disk; tampering or rollback invalidates later evidence.
 - **Non-blocking.** The agent never stops to ask. Ambiguities become recorded assumptions, and operations that need a human (production deployments, destructive database operations, credential changes, external publication) are staged under `.burner/staged/` for you to run.
 - **One command.** `/burner` identifies the current phase and does the next step.
+- **Named conventions.** Each convention ships as a skill. Branches follow `burner-conventional-branch` and commits follow `burner-conventional-commits`; `burner_commit_lint` checks both. Integration tests follow `burner-integration-tests`, release notes and postmortems follow `burner-internal-comms`, and services log wide events per `burner-logging`. The scaffolded docs point to the same skills.
+- **Environment strategy.** `burner-environments` defines local, development, integration, staging, canary, production and ephemeral previews, each with a data class and deployment mode. Every promotion gate (G9 to G14) needs an `environment` record for the same artifact digest, with every policy in place and no unreconciled drift.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="./assets/readme/diagram-lifecycle.png" />
@@ -49,11 +51,13 @@ Burner burns them on purpose, and only once:
 | 7–10 Environment promotion, release management, canary, production | G9–G14 | `burner-phase-release-prod` |
 | 11 Maintenance and improvement | G15 | `burner-phase-maintain` |
 
+The phase skills call on the supporting skills `burner-audit`, `burner-review`, `burner-verify`, `burner-completeness`, `burner-environments`, `burner-conventional-branch`, `burner-conventional-commits`, `burner-integration-tests`, `burner-internal-comms` and `burner-logging`.
+
 ### `[02]` ARCHITECTURE
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="./assets/readme/diagram-architecture.png" />
-  <img width="100%" src="./assets/readme/diagram-architecture.gif" alt="Architecture: the Grok Build agent (the /burner command, rules, eight skills, six subagents) talks to burner-mcp over stdio. burner-mcp writes .burner/ (state.json, the hash-chained audit log, blobs and staged approvals) atomically under a lock, and optionally syncs with a self-hosted control plane over HMAC-signed HTTP. A human approves staged operations with the burner-mcp CLI." />
+  <img width="100%" src="./assets/readme/diagram-architecture.gif" alt="Architecture: the Grok Build agent (the /burner command, rules, fourteen skills, six subagents) talks to burner-mcp over stdio. burner-mcp writes .burner/ (state.json, the hash-chained audit log, blobs and staged approvals) atomically under a lock, and optionally syncs with a self-hosted control plane over HMAC-signed HTTP. A human approves staged operations with the burner-mcp CLI." />
 </picture>
 
 ### `[03]` GATES
@@ -65,7 +69,7 @@ Burner burns them on purpose, and only once:
 
 ### `[04]` INSTALL
 
-From the Grok Build marketplace, install **Burner**. To install manually, download `burner-plugin-<version>.zip` from [GitHub Releases](https://github.com/bakajieyan/burner/releases), verify it against `SHA256SUMS`, and unpack it as a local plugin.
+From the Grok Build marketplace, install **Burner**. To install manually, download `burner-plugin-<version>.zip` from [GitHub Releases](https://github.com/bakajieyan/burner/releases), verify it against `SHA256SUMS` and its signed build provenance (`gh attestation verify burner-plugin-<version>.zip --repo bakajieyan/burner`), and unpack it as a local plugin. Each release also ships `release-manifest.json`, which ties the tag to the tested commit, its CI run and every artifact digest.
 
 The plugin ships prebuilt binaries for Windows x64, Linux x64/arm64 and macOS x64/arm64. `bin/burner-mcp` picks the right one on Linux and macOS; Windows uses `bin/burner-mcp.exe`.
 
@@ -92,7 +96,7 @@ Six subagents ship in `agents/` with sample model pins in `definitions/models.js
 
 ### `[06]` CONTROL PLANE (OPTIONAL)
 
-`burner-control-plane` is a self-hosted HTTP server for teams. It serves signed policy bundles, kill switches, a metadata-only audit ingest and tracker sync deduplication. Policy layers only tighten the baseline.
+`burner-control-plane` is a self-hosted HTTP server for teams. It serves signed policy bundles, kill switches, a metadata-only audit ingest and tracker sync deduplication. Policy layers only tighten the baseline. It logs one JSON wide event per request on stderr (request ID, method, path, project, status, outcome, duration, version and commit), never tokens or bodies.
 
 ```sh
 BURNER_CP_ADDR=127.0.0.1:8787 \
