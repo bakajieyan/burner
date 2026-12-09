@@ -114,3 +114,66 @@ fn send_parallel_burst(stdin: &mut impl std::io::Write, pairs: usize) {
     }
     stdin.flush().unwrap();
 }
+
+#[test]
+fn stop_hook_babysits_active_change_and_respects_holds() {
+    let root = workspace("stop_hook");
+    assert_eq!(run_stop_hook(&root, "{}"), json!({}));
+
+    let mut c = Client::start(&root);
+    let _ = c.call("burner_next", json!({}));
+    assert_eq!(
+        run_stop_hook(&root, r#"{"status":"completed","loop_count":0}"#),
+        json!({"followup_message": "/burner next"})
+    );
+    assert_eq!(
+        run_stop_hook(&root, r#"{"status":"aborted","loop_count":0}"#),
+        json!({})
+    );
+    assert_eq!(
+        run_stop_hook(&root, r#"{"status":"completed","loop_count":5}"#),
+        json!({})
+    );
+
+    let _ = c.call(
+        "burner_approval_stage",
+        json!({
+            "category": "external_publication",
+            "action": "push branch",
+            "resource": "origin",
+            "environment": "production",
+            "risk": "low",
+            "impact": "public",
+            "alternatives": "none",
+            "reversibility": "revert"
+        }),
+    );
+    assert_eq!(
+        run_stop_hook(&root, r#"{"status":"completed","loop_count":0}"#),
+        json!({})
+    );
+    let _ = fs::remove_dir_all(&root);
+}
+
+fn run_stop_hook(root: &std::path::Path, stdin_body: &str) -> Value {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_burner-mcp"))
+        .args(["hook", "stop"])
+        .env("BURNER_WORKSPACE", root)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("spawn burner-mcp hook stop");
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(stdin_body.as_bytes())
+        .unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(out.status.success(), "hook stop failed");
+    serde_json::from_slice(&out.stdout).unwrap()
+}
