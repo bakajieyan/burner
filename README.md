@@ -1,7 +1,7 @@
 <div align="left">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="./assets/readme/header.png" />
-    <img width="100%" src="./assets/readme/header.gif" alt="BURNER — strict 11-phase delivery gates. A BAKA product. A halftone flame jets from a burner nozzle." />
+    <img width="100%" src="./assets/readme/header.gif" alt="BURNER — strict 11-phase delivery gates. A BAKA product. A halftone flame jets from a computer." />
   </picture>
 </div>
 
