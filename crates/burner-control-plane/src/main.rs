@@ -3,6 +3,7 @@
 
 mod admin_log;
 mod audit;
+mod event;
 mod http;
 mod killswitch;
 mod policy;
@@ -12,8 +13,10 @@ mod store;
 mod tests;
 mod tracker;
 
+use event::WideEvent;
 use http::{read_request, rejection, write_response, Request, Response};
 use routes::route;
+use serde_json::json;
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::time::Duration;
@@ -38,13 +41,15 @@ impl Config {
     }
 }
 
-fn serve(cfg: &Config, db: &mut Db, req: &Request) -> Response {
+fn serve(cfg: &Config, db: &mut Db, req: &Request, event: &mut WideEvent) -> Response {
+    event.request(req);
     let (resp, changed) = route(cfg, db, req);
+    event.set("state_changed", changed);
     if !changed {
         return resp;
     }
     if let Err(e) = db.save(&cfg.data_dir) {
-        eprintln!("burner-control-plane: persist failed: {e}");
+        event.set("persist_error", e.to_string());
     }
     resp
 }
@@ -52,11 +57,13 @@ fn serve(cfg: &Config, db: &mut Db, req: &Request) -> Response {
 fn handle(cfg: &Config, db: &mut Db, stream: &mut TcpStream) {
     stream.set_read_timeout(Some(Duration::from_secs(5))).ok();
     stream.set_write_timeout(Some(Duration::from_secs(5))).ok();
+    let mut event = WideEvent::start();
     let resp = match read_request(stream) {
-        Ok(req) => serve(cfg, db, &req),
+        Ok(req) => serve(cfg, db, &req, &mut event),
         Err(e) => rejection(&e),
     };
     write_response(stream, &resp);
+    event.emit(&resp);
 }
 
 fn main() {
@@ -66,16 +73,16 @@ fn main() {
     let listener = match TcpListener::bind(&addr) {
         Ok(l) => l,
         Err(e) => {
-            eprintln!("burner-control-plane: cannot bind {addr}: {e}");
+            event::service(
+                "bind_failed",
+                "error",
+                json!({"addr": addr, "error": e.to_string()}),
+            );
             std::process::exit(1);
         }
     };
-    eprintln!(
-        "burner-control-plane {} listening on {addr} (signing: {}, admin: {})",
-        env!("CARGO_PKG_VERSION"),
-        cfg.signing_key.is_some(),
-        cfg.admin_token.is_some()
-    );
+    let flags = json!({"addr": addr, "signing": cfg.signing_key.is_some(), "admin": cfg.admin_token.is_some()});
+    event::service("listening", "info", flags);
     for mut stream in listener.incoming().flatten() {
         handle(&cfg, &mut db, &mut stream);
     }
