@@ -1,13 +1,16 @@
 use crate::SERVER_NAME;
+use burner_core::conventions::{is_conventional_branch, is_conventional_commit};
 use burner_core::BurnerEngine;
 
-/// Human-only operations. Agents must never run these: a conversational yes is not an approval.
+/// Human and CI operations. Agents must never run approval or execution: a conversational
+/// yes is not an approval.
 pub fn run(engine: &BurnerEngine, args: &[String]) -> i32 {
     let result = match args[0].as_str() {
         "--version" | "version" => Ok(format!("{SERVER_NAME} {}", env!("CARGO_PKG_VERSION"))),
         "approval" => approval(engine, args),
         "execution" => execution(engine, args),
-        _ => Err("usage: burner-mcp [--version | approval ... | execution ...]; with no arguments it serves MCP over stdio".into()),
+        "lint" => lint(args),
+        _ => Err("usage: burner-mcp [--version | approval ... | execution ... | lint ...]; with no arguments it serves MCP over stdio".into()),
     };
     match result {
         Ok(msg) => {
@@ -46,4 +49,19 @@ fn execution(engine: &BurnerEngine, args: &[String]) -> Result<String, String> {
             .map(|_| format!("{id}: execution recorded")),
         _ => Err("usage: burner-mcp execution <id> --result <text>".into()),
     }
+}
+
+/// Checks a commit header and/or a branch name; fails on the first nonconforming one.
+fn lint(args: &[String]) -> Result<String, String> {
+    let (commit, branch) = (flag(args, "--commit"), flag(args, "--branch"));
+    if commit.is_none() && branch.is_none() {
+        return Err("usage: burner-mcp lint [--commit <header>] [--branch <name>]".into());
+    }
+    if let Some(c) = commit.as_deref().filter(|c| !is_conventional_commit(c)) {
+        return Err(format!("not a Conventional Commits header: {c}"));
+    }
+    if let Some(b) = branch.as_deref().filter(|b| !is_conventional_branch(b)) {
+        return Err(format!("not a Conventional Branch name: {b}"));
+    }
+    Ok("conventions: ok".into())
 }
