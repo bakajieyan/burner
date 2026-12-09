@@ -177,7 +177,8 @@ jobs:
           version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
           test "v$version" = "$TAG"
           grep -q "\"version\": \"$version\"" .cursor-plugin/plugin.json
-          grep -q "## \[$version\]" CHANGELOG.md
+          # The first release has no compare link, so its heading is "## 0.0.1 (date)".
+          grep -Eq "^## \[?${version//./\\.}\]?[ (]" CHANGELOG.md
       # Launching bin/burner-mcp resolves bin/burner-mcp.exe on Windows; the x64 build also runs
       # on Windows on Arm. Every other platform goes through the sh launcher.
       - name: Lay out plugin bin/
