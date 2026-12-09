@@ -56,6 +56,13 @@ fn committed_since(root: &Path, base: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// The checked-out branch name, or `None` on a detached HEAD or without git.
+pub fn current_branch(root: &Path) -> Option<String> {
+    git(root, &["rev-parse", "--abbrev-ref", "HEAD"])
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty() && s != "HEAD")
+}
+
 pub fn commit_subjects(root: &Path, range: &str) -> Option<Vec<String>> {
     git(root, &["log", "--format=%s", range]).map(|s| s.lines().map(str::to_string).collect())
 }

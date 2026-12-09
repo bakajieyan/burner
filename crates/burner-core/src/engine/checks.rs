@@ -1,4 +1,5 @@
 use super::{non_empty, BurnerEngine, Result};
+use crate::conventions::{is_conventional_branch, is_conventional_commit};
 use crate::git;
 use crate::model::*;
 use crate::schema;
@@ -66,27 +67,6 @@ impl CheckInput {
             reason: self.quarantine_reason.clone().unwrap_or_default(),
         }))
     }
-}
-
-const COMMIT_TYPES: &[&str] = &[
-    "feat", "fix", "docs", "style", "refactor", "perf", "test", "build", "ci", "chore", "revert",
-];
-
-/// Conventional Commits 1.0 header check.
-pub fn is_conventional_commit(subject: &str) -> bool {
-    let Some((head, desc)) = subject.split_once(": ") else {
-        return false;
-    };
-    if desc.trim().is_empty() {
-        return false;
-    }
-    let head = head.strip_suffix('!').unwrap_or(head);
-    let ty = match head.split_once('(') {
-        Some((ty, scope)) if scope.ends_with(')') && scope.len() >= 2 => ty,
-        Some(_) => return false,
-        None => head,
-    };
-    COMMIT_TYPES.contains(&ty)
 }
 
 /// Returns the check state, subject count, offender count and offending subjects.
@@ -199,5 +179,30 @@ impl BurnerEngine {
             ..Default::default()
         })?;
         Ok((rec, total, bad))
+    }
+
+    /// Conventional Branch validation of `branch` (default: the checked-out branch),
+    /// recorded as a G3 check. A detached HEAD is unavailable, never a pass.
+    pub fn branch_lint(&self, branch: Option<String>) -> Result<CheckRecord> {
+        let name = branch.or_else(|| git::current_branch(self.root()));
+        let (state, summary) = match name.as_deref() {
+            None => ("unavailable", "no branch is checked out".to_string()),
+            Some(b) if is_conventional_branch(b) => {
+                ("passed", format!("{b} follows Conventional Branch"))
+            }
+            Some(b) => (
+                "failed",
+                format!("{b} does not follow Conventional Branch (<type>/<description>)"),
+            ),
+        };
+        self.record_check(CheckInput {
+            gate: "G3".into(),
+            name: "conventional-branch".into(),
+            profile: "commits".into(),
+            state: state.into(),
+            command: Some("git rev-parse --abbrev-ref HEAD".into()),
+            summary,
+            ..Default::default()
+        })
     }
 }

@@ -72,7 +72,11 @@ fn json_validate(engine: &BurnerEngine, args: &Value) -> Result<Value, String> {
 fn commit_lint(engine: &BurnerEngine, args: &Value) -> Result<Value, String> {
     let range = opt_str(args, "range").unwrap_or_else(|| "HEAD~1..HEAD".into());
     let (c, total, bad) = engine.commit_lint(&range)?;
-    Ok(json!({"id": c.id, "status": c.state.as_str(), "commits": total, "nonconforming": bad}))
+    let b = engine.branch_lint(opt_str(args, "branch"))?;
+    Ok(json!({
+        "commits": {"id": c.id, "status": c.state.as_str(), "total": total, "nonconforming": bad},
+        "branch": {"id": b.id, "status": b.state.as_str(), "summary": b.summary},
+    }))
 }
 
 fn completeness_assess(engine: &BurnerEngine, args: &Value) -> Result<Value, String> {

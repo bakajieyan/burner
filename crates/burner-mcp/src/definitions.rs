@@ -64,7 +64,7 @@ fn lifecycle_and_evidence_tools(p: &Primitives) -> Vec<Value> {
             "kind": s, "summary": s, "payload": {"type": "object"}
         }), &["practice", "summary", "payload"], false),
         tool("burner_json_validate", "Validate a JSON definition against a JSON Schema and record the result as a check.", json!({"definition_path": s, "schema_path": s, "gate": gate}), &["definition_path", "schema_path"], false),
-        tool("burner_commit_lint", "Validate Conventional Commits over a git range and record a G3 check.", json!({"range": s}), &[], false),
+        tool("burner_commit_lint", "Validate Conventional Commits over a git range and the branch name against Conventional Branch (default: the checked-out branch); records two G3 checks.", json!({"range": s, "branch": s}), &[], false),
     ]
 }
 

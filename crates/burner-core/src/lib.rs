@@ -1,6 +1,7 @@
 //! Burner core: the lifecycle engine (phases, gates, evidence, governance).
 
 pub mod audit;
+pub mod conventions;
 pub mod crypto;
 pub mod docs;
 pub mod engine;

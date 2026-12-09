@@ -24,8 +24,9 @@ use crate::storage::BurnerStorage;
 use crate::time::now_rfc3339;
 use std::path::PathBuf;
 
+pub use crate::conventions::{is_conventional_branch, is_conventional_commit};
 pub use approvals::ApprovalInput;
-pub use checks::{is_conventional_commit, CheckInput};
+pub use checks::CheckInput;
 pub use completeness::CompletenessInput;
 pub use contracts::{ContractInput, READONLY_ROLES, WRITER_ROLES};
 pub use control_plane::SyncOutcome;
