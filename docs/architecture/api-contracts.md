@@ -41,7 +41,7 @@ Configuration (environment variables read in `main.rs`):
 
 Failure behavior:
 
-- A bind failure is logged as a `bind_failed` service event. The exit behavior after that event is not confirmed in this document.
+- A bind failure is logged as a `bind_failed` service event and the process exits with code 1 (`crates/burner-control-plane/src/main.rs`).
 - The client side, `burner_control_plane_sync`, degrades safely when the service is unreachable. Cached kill switches remain in effect.
 
 Open items (not confirmed in this document):

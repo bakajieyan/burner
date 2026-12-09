@@ -19,6 +19,7 @@ fn annotations(name: &str, read: bool) -> Value {
                 | "burner_release_set"
                 | "burner_finding_record"
                 | "burner_gate_evaluate"
+                | "burner_tracker_sync"
         );
     json!({
         "readOnlyHint": read_only,

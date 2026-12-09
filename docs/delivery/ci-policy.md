@@ -6,7 +6,7 @@ Source: `.github/workflows/ci.yml`.
 
 Triggers: push to `main`, and every pull request.
 
-Job `check`, matrix over `ubuntu-latest`, `macos-latest` and `windows-latest`:
+Job `check`, matrix over `ubuntu-latest` and `windows-latest`:
 
 - `cargo fmt --all -- --check`
 - `cargo clippy --workspace --all-targets -- -D warnings`

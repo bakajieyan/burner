@@ -3,7 +3,7 @@
   "required": ["change_id", "phase", "phase_name", "skill", "completed", "gates", "ready_to_advance", "staged_approvals", "control_plane_stale"],
   "additionalProperties": false,
   "properties": {
-    "change_id": {"type": "string", "minLength": 1, "pattern": "^chg-"},
+    "change_id": {"type": "string", "minLength": 1},
     "phase": {"type": "integer", "minimum": 1, "maximum": 11},
     "phase_name": {"type": "string", "enum": [
       "Discovery and backlog grooming",

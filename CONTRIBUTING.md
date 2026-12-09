@@ -11,7 +11,7 @@ cargo test --workspace
 cargo run -q -p structure-check
 ```
 
-All four must pass before a pull request is merged; CI runs them on Linux, macOS, and Windows. `structure-check` enforces the limits in `AGENTS.md`: cyclomatic complexity at most 10 and control-flow nesting at most 1 per function, at most 50 lines per function and 300 lines per file.
+All four must pass before a pull request is merged; CI runs them on Linux and Windows. `structure-check` enforces the limits in `AGENTS.md`: cyclomatic complexity at most 10 and control-flow nesting at most 1 per function, at most 50 lines per function and 300 lines per file.
 
 ## Layout
 
