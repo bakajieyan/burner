@@ -97,7 +97,7 @@ impl<'ast> Visit<'ast> for Body<'ast> {
     }
 
     fn visit_arm(&mut self, node: &'ast syn::Arm) {
-        self.complexity += usize::from(node.guard.is_some());
+        self.complexity += usize::from(matches!(node.pat, syn::Pat::Guard(_)));
         visit::visit_arm(self, node);
     }
 
@@ -253,5 +253,26 @@ fn main() -> ExitCode {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn complexity(src: &str) -> usize {
+        let block: syn::Block = syn::parse_str(src).unwrap();
+        let mut body = Body::default();
+        body.visit_block(&block);
+        body.complexity + 1
+    }
+
+    #[test]
+    fn match_arms_and_guards_add_complexity() {
+        assert_eq!(complexity("{ match x { 1 => a, _ => b } }"), 2);
+        assert_eq!(
+            complexity("{ match x { y if y > 1 => a, z if z < 0 => b, _ => c } }"),
+            5
+        );
     }
 }
