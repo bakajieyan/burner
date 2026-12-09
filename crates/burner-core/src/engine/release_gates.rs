@@ -1,3 +1,4 @@
+use super::environment_gates::current_artifact_digest;
 use super::gates::GateReport;
 use super::parse_semver;
 use super::practice::latest_practices;
@@ -64,11 +65,7 @@ impl GateReport<'_> {
     pub(super) fn production_deployment(&mut self) {
         let (state, now) = (self.state, self.now);
         let head = self.engine.head();
-        let digest = state
-            .artifacts
-            .values()
-            .rfind(|a| a.kind == "immutable-artifact" && a.superseded_by.is_none())
-            .map(|a| a.sha256.clone());
+        let digest = current_artifact_digest(state);
         let candidates: Vec<&ApprovalRecord> = state
             .approvals
             .values()

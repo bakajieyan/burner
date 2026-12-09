@@ -5,6 +5,7 @@ mod completeness;
 mod contracts;
 mod control_plane;
 mod diagnostics;
+mod environment_gates;
 mod findings;
 mod gates;
 mod knowledge;

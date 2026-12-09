@@ -1,6 +1,8 @@
 #![allow(dead_code)]
 
+use burner_core::crypto::sha256_hex;
 use burner_core::docs::{REQUIRED_COLLECTIONS, REQUIRED_DOCS};
+use burner_core::environments::POLICIES;
 use burner_core::{GateId, Phase};
 use serde_json::{json, Value};
 use std::fs;
@@ -146,6 +148,7 @@ pub fn satisfy_phase_and_advance(c: &mut Client, root: &Path, phase: Phase) {
 /// Produces and registers every register artifact and check a gate needs.
 pub fn satisfy_gate(c: &mut Client, root: &Path, gate: GateId) {
     let first_artifact = register_gate_artifacts(c, root, gate);
+    record_promotion(c, root, gate);
     if gate.requires_executed_check() {
         c.ok(
             "burner_check_record",
@@ -168,6 +171,33 @@ pub fn satisfy_gate(c: &mut Client, root: &Path, gate: GateId) {
         GateId::G14 => stage_production_approval(c, root, &first_artifact),
         _ => {}
     }
+}
+
+/// Records the environment a promotion gate deploys the G8 immutable artifact into.
+fn record_promotion(c: &mut Client, root: &Path, gate: GateId) {
+    let (environment, data, deployment) = match gate {
+        GateId::G9 => ("development", "synthetic", "automated"),
+        GateId::G10 => ("integration", "synthetic", "automated"),
+        GateId::G11 => ("staging", "anonymized", "automated"),
+        GateId::G13 => ("canary", "production", "controlled"),
+        GateId::G14 => ("production", "production", "approved-automated"),
+        _ => return,
+    };
+    c.ok(
+        "burner_practice_record",
+        environment_record(root, environment, data, deployment),
+    );
+}
+
+pub fn environment_record(root: &Path, environment: &str, data: &str, deployment: &str) -> Value {
+    let artifact = fs::read(root.join("evidence/G8/immutable-artifact.md")).unwrap();
+    let policies: serde_json::Map<String, Value> = POLICIES
+        .iter()
+        .map(|p| (p.to_string(), json!(true)))
+        .collect();
+    json!({"practice": "environment", "kind": "promotion", "summary": format!("deployed to {environment}"),
+           "payload": {"environment": environment, "artifact_digest": sha256_hex(&artifact), "data": data,
+                       "deployment": deployment, "policies": policies, "drift": "none"}})
 }
 
 /// Registers the gate's required artifacts and returns the first artifact id (empty if none).

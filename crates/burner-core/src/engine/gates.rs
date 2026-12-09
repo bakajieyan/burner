@@ -228,6 +228,7 @@ impl<'a> GateReport<'a> {
     }
 
     fn gate_rules(&mut self, artifacts: &[&ArtifactRecord]) {
+        self.environment_promotion();
         match self.gate {
             GateId::G4 => self.review_depth(),
             GateId::G12 => self.release_version(artifacts),
