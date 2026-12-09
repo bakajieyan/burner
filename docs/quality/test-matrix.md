@@ -13,7 +13,7 @@ Source: `cargo test --workspace` run on the Windows host on 2026-12-10. The comm
 | `burner-mcp` | `tests/environments.rs` | 1 | passed | Environment gates |
 | `burner-mcp` | `tests/phases.rs` | 2 | passed | Phase transitions |
 | `burner-mcp` | `tests/practices.rs` | 1 | passed | Practice records |
-| `burner-mcp` | `tests/protocol.rs` | 2 | passed | MCP tool annotations, `structuredContent`, and parallel stdio burst |
+| `burner-mcp` | `tests/protocol.rs` | 3 | passed | MCP tool annotations, `structuredContent`, parallel stdio burst, and stop-hook continuation |
 | `burner-control-plane` | unit tests in `src/` | 3 | passed | Control-plane internals |
 | `burner-control-plane` | `tests/e2e.rs` | 8 | passed | Control-plane end to end (including concurrent health checks) |
 | `structure-check` | unit test in `src/main.rs` | 1 | passed | Structural limits |
