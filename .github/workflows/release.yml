@@ -1,14 +1,50 @@
 name: release
 
+# Builds and publishes a release for a tag that Release Please created. The tagged commit
+# must already have passed CI, and the published manifest ties tag, commit, CI run and
+# artifact digests together.
 on:
-  push:
-    tags: ["v*.*.*"]
+  workflow_call:
+    inputs:
+      tag: { type: string, required: true }
+      sha: { type: string, required: true }
+  workflow_dispatch:
+    inputs:
+      tag: { type: string, required: true, description: "Existing release tag, e.g. v0.1.0" }
+      sha: { type: string, required: true, description: "Commit the tag points to" }
 
 permissions:
   contents: write
+  actions: read
+  id-token: write
+  attestations: write
+
+env:
+  TAG: ${{ inputs.tag }}
+  SHA: ${{ inputs.sha }}
 
 jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      ci_run: ${{ steps.ci.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tag points to the tested commit
+        run: test "$(git rev-list -n 1 "$TAG")" = "$SHA"
+      - id: ci
+        name: CI passed on that commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list --workflow ci.yml --commit "$SHA" --status success --limit 1 --json databaseId -q '.[0].databaseId')
+          test -n "$run" || { echo "no successful ci run for $SHA"; exit 1; }
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: verify
     strategy:
       fail-fast: true
       matrix:
@@ -19,12 +55,16 @@ jobs:
           - { target: x86_64-apple-darwin, os: macos-13, slot: darwin-x64, ext: "" }
           - { target: aarch64-apple-darwin, os: macos-14, slot: darwin-arm64, ext: "" }
     runs-on: ${{ matrix.os }}
+    env:
+      BURNER_GIT_SHA: ${{ inputs.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
-      - run: cargo test --workspace --release
+      - run: cargo test --workspace --release --locked
       - run: cargo build --release --locked --target ${{ matrix.target }} -p burner-mcp -p burner-control-plane
       - name: Stage binaries
         shell: bash
@@ -40,17 +80,19 @@ jobs:
           path: dist/${{ matrix.slot }}
 
   publish:
-    needs: build
+    needs: [verify, build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha }}
       - uses: actions/download-artifact@v4
         with:
           path: dist
-      - name: Check tag matches workspace version
+      - name: Tag matches workspace version
         run: |
           version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
-          test "v$version" = "${GITHUB_REF_NAME}"
+          test "v$version" = "$TAG"
           grep -q "\"version\": \"$version\"" .cursor-plugin/plugin.json
           grep -q "## \[$version\]" CHANGELOG.md
       - name: Lay out plugin bin/
@@ -68,13 +110,26 @@ jobs:
           for slot in windows-x64 linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
             ext=""; [ "$slot" = windows-x64 ] && ext=".exe"
             for b in burner-mcp burner-control-plane; do
-              cp "dist/$slot/$b$ext" "release/$b-${GITHUB_REF_NAME}-$slot$ext"
+              cp "dist/$slot/$b$ext" "release/$b-$TAG-$slot$ext"
             done
           done
-          zip -r "release/burner-plugin-${GITHUB_REF_NAME}.zip" \
+          zip -r "release/burner-plugin-$TAG.zip" \
             .cursor-plugin agents assets bin commands definitions evaluation rules skills \
             mcp.json LICENSE NOTICE TRADEMARKS.md README.md CHANGELOG.md
           (cd release && sha256sum * > SHA256SUMS)
+      - name: Release manifest (tag, commit, CI run, digests)
+        env:
+          CI_RUN: ${{ needs.verify.outputs.ci_run }}
+        run: |
+          jq -n --arg tag "$TAG" --arg commit "$SHA" --arg ci_run "$CI_RUN" \
+            --arg repo "$GITHUB_REPOSITORY" --rawfile sums release/SHA256SUMS \
+            '{tag: $tag, commit: $commit, ci_run: ("https://github.com/" + $repo + "/actions/runs/" + $ci_run),
+              artifacts: ($sums | split("\n") | map(select(length > 0) | split("  ") | {file: .[1], sha256: .[0]}))}' \
+            > release/release-manifest.json
+      - name: Sign build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: "release/*"
       - name: Publish marketplace branch
         run: |
           git config user.name "burner-release"
@@ -82,11 +137,9 @@ jobs:
           git checkout -B marketplace
           git add -f bin/burner-mcp.exe bin/*/burner-mcp
           git update-index --chmod=+x bin/burner-mcp bin/*/burner-mcp
-          git commit -m "chore(release): ${GITHUB_REF_NAME} plugin binaries"
+          git commit -m "chore(release): $TAG plugin binaries"
           git push -f origin marketplace
-      - name: Create GitHub release
+      - name: Attach assets to the Release Please release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          awk "/^## \[${GITHUB_REF_NAME#v}\]/{f=1;next} /^## \[/{f=0} f" CHANGELOG.md > notes.md
-          gh release create "${GITHUB_REF_NAME}" release/* --title "Burner ${GITHUB_REF_NAME}" --notes-file notes.md
+        run: gh release upload "$TAG" release/*
