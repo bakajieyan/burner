@@ -1,0 +1,92 @@
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { target: x86_64-pc-windows-msvc, os: windows-latest, slot: windows-x64, ext: .exe }
+          - { target: x86_64-unknown-linux-gnu, os: ubuntu-22.04, slot: linux-x64, ext: "" }
+          - { target: aarch64-unknown-linux-gnu, os: ubuntu-22.04-arm, slot: linux-arm64, ext: "" }
+          - { target: x86_64-apple-darwin, os: macos-13, slot: darwin-x64, ext: "" }
+          - { target: aarch64-apple-darwin, os: macos-14, slot: darwin-arm64, ext: "" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: cargo test --workspace --release
+      - run: cargo build --release --locked --target ${{ matrix.target }} -p burner-mcp -p burner-control-plane
+      - name: Stage binaries
+        shell: bash
+        run: |
+          out="dist/${{ matrix.slot }}"
+          mkdir -p "$out"
+          for b in burner-mcp burner-control-plane; do
+            cp "target/${{ matrix.target }}/release/$b${{ matrix.ext }}" "$out/"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.slot }}
+          path: dist/${{ matrix.slot }}
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: Check tag matches workspace version
+        run: |
+          version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          test "v$version" = "${GITHUB_REF_NAME}"
+          grep -q "\"version\": \"$version\"" .cursor-plugin/plugin.json
+          grep -q "## \[$version\]" CHANGELOG.md
+      - name: Lay out plugin bin/
+        run: |
+          cp dist/windows-x64/burner-mcp.exe bin/burner-mcp.exe
+          for slot in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+            mkdir -p "bin/$slot"
+            cp "dist/$slot/burner-mcp" "bin/$slot/burner-mcp"
+            chmod +x "bin/$slot/burner-mcp"
+          done
+          chmod +x bin/burner-mcp
+      - name: Package release assets
+        run: |
+          mkdir -p release
+          for slot in windows-x64 linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+            ext=""; [ "$slot" = windows-x64 ] && ext=".exe"
+            for b in burner-mcp burner-control-plane; do
+              cp "dist/$slot/$b$ext" "release/$b-${GITHUB_REF_NAME}-$slot$ext"
+            done
+          done
+          zip -r "release/burner-plugin-${GITHUB_REF_NAME}.zip" \
+            .cursor-plugin agents assets bin commands definitions evaluation rules skills \
+            mcp.json LICENSE NOTICE TRADEMARKS.md README.md CHANGELOG.md
+          (cd release && sha256sum * > SHA256SUMS)
+      - name: Publish marketplace branch
+        run: |
+          git config user.name "burner-release"
+          git config user.email "burner-release@users.noreply.github.com"
+          git checkout -B marketplace
+          git add -f bin/burner-mcp.exe bin/*/burner-mcp
+          git update-index --chmod=+x bin/burner-mcp bin/*/burner-mcp
+          git commit -m "chore(release): ${GITHUB_REF_NAME} plugin binaries"
+          git push -f origin marketplace
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk "/^## \[${GITHUB_REF_NAME#v}\]/{f=1;next} /^## \[/{f=0} f" CHANGELOG.md > notes.md
+          gh release create "${GITHUB_REF_NAME}" release/* --title "Burner ${GITHUB_REF_NAME}" --notes-file notes.md
