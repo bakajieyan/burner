@@ -4,6 +4,7 @@ members = [
     "crates/burner-core",
     "crates/burner-mcp",
     "crates/burner-control-plane",
+    "tools/structure-check",
 ]
 
 [workspace.package]
