@@ -28,3 +28,21 @@ jobs:
       - name: Launcher is POSIX sh
         if: runner.os != 'Windows'
         run: sh -n bin/burner-mcp
+
+  # Squash merges make the pull request title the commit on main, so the title is what is linted.
+  conventions:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Conventional Commits title and Conventional Branch name
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          case "$BRANCH" in
+            dependabot/* | release-please--*) cargo run -q -p burner-mcp -- lint --commit "$TITLE" ;;
+            *) cargo run -q -p burner-mcp -- lint --commit "$TITLE" --branch "$BRANCH" ;;
+          esac
