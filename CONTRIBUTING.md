@@ -2,7 +2,7 @@
 
 ## Development
 
-Requirements: Rust 1.85 or newer.
+Requirements: Rust 1.88 or newer.
 
 ```sh
 cargo fmt --all -- --check
