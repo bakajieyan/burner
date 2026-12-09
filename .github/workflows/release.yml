@@ -120,56 +120,8 @@ jobs:
           path: dist
           overwrite: true
 
-  dmg:
-    needs: build
-    runs-on: macos-latest
-    environment: release-signing
-    env:
-      APPLE_CERT: ${{ secrets.APPLE_DEVELOPER_ID_CERT }}
-      APPLE_CERT_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_PASSWORD }}
-      APPLE_ID: ${{ secrets.APPLE_ID }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-      APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.sha }}
-      - uses: actions/download-artifact@v8
-        with:
-          path: dist
-          pattern: darwin-*
-      - name: Universal binaries
-        run: |
-          mkdir -p dmg/burner
-          for b in burner-mcp burner-control-plane; do
-            lipo -create "dist/darwin-x64/$b" "dist/darwin-arm64/$b" -output "dmg/burner/$b"
-            chmod +x "dmg/burner/$b"
-          done
-          cp LICENSE NOTICE TRADEMARKS.md README.md dmg/burner/
-      - name: Sign with Developer ID
-        if: env.APPLE_CERT != ''
-        run: |
-          echo "$APPLE_CERT" | base64 --decode > "$RUNNER_TEMP/cert.p12"
-          security create-keychain -p ci "$RUNNER_TEMP/sign.keychain"
-          security default-keychain -s "$RUNNER_TEMP/sign.keychain"
-          security unlock-keychain -p ci "$RUNNER_TEMP/sign.keychain"
-          security import "$RUNNER_TEMP/cert.p12" -k "$RUNNER_TEMP/sign.keychain" -P "$APPLE_CERT_PASSWORD" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple: -s -k ci "$RUNNER_TEMP/sign.keychain"
-          codesign --force --options runtime --timestamp --sign "Developer ID Application" dmg/burner/burner-*
-      - run: hdiutil create -volname "Burner $TAG" -srcfolder dmg/burner -format UDZO "burner-$TAG-macos-universal.dmg"
-      - name: Notarize
-        if: env.APPLE_ID != ''
-        run: |
-          xcrun notarytool submit "burner-$TAG-macos-universal.dmg" --apple-id "$APPLE_ID" \
-            --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
-          xcrun stapler staple "burner-$TAG-macos-universal.dmg"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: dmg
-          path: burner-*.dmg
-
   publish:
-    needs: [verify, build, sign-windows, dmg]
+    needs: [verify, build, sign-windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -210,7 +162,6 @@ jobs:
             cp LICENSE NOTICE TRADEMARKS.md README.md "dist/$slot/"
             tar -czf "release/burner-$TAG-$slot.tar.gz" -C "dist/$slot" .
           done
-          cp dist/dmg/*.dmg release/
           zip -r "release/burner-plugin-$TAG.zip" \
             .cursor-plugin agents assets bin commands definitions evaluation rules skills \
             mcp.json LICENSE NOTICE TRADEMARKS.md README.md CHANGELOG.md
