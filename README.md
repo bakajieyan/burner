@@ -71,7 +71,9 @@ The phase skills call on the supporting skills `burner-audit`, `burner-review`, 
 
 From the Grok Build marketplace, install **Burner**. To install manually, download `burner-plugin-<version>.zip` from [GitHub Releases](https://github.com/bakajieyan/burner/releases), verify it against `SHA256SUMS` and its signed build provenance (`gh attestation verify burner-plugin-<version>.zip --repo bakajieyan/burner`), and unpack it as a local plugin. Each release also ships `release-manifest.json`, which ties the tag to the tested commit, its CI run and every artifact digest.
 
-The plugin ships prebuilt binaries for Windows x64, Linux x64/arm64 and macOS x64/arm64. `bin/burner-mcp` picks the right one on Linux and macOS; Windows uses `bin/burner-mcp.exe`.
+The plugin ships native `burner-mcp` binaries for Windows, macOS, Linux (glibc) and Linux (musl, such as Alpine), each on x64 and arm64, behind one `mcp.json`. On macOS and Linux the `bin/burner-mcp` sh launcher picks the binary for the OS, CPU and C library. On Windows the same command resolves to `bin/burner-mcp.exe`, an x64 build that also runs on Windows on Arm; the native arm64 build is in `bin/windows-arm64/`.
+
+Every release also attaches standalone archives of `burner-mcp` and `burner-control-plane` for each platform (`burner-<version>-<os>-<arch>.zip` or `.tar.gz`) and a macOS universal disk image, `burner-<version>-macos-universal.dmg`. Windows binaries are code-signed, and the disk image is signed and notarized, only when the release is approved in the protected `release-signing` environment. Without that approval they ship unsigned.
 
 To build and install from source (Rust 1.85+) on Windows:
 

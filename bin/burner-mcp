@@ -1,5 +1,6 @@
 #!/bin/sh
-# Selects the committed burner-mcp binary for this OS and CPU. Windows resolves bin/burner-mcp.exe directly.
+# Selects the committed burner-mcp binary for this OS, CPU and C library.
+# Native Windows never runs this script: launching bin/burner-mcp resolves bin/burner-mcp.exe.
 set -e
 dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 os=$(uname -s | tr '[:upper:]' '[:lower:]')
@@ -10,11 +11,16 @@ case "$arch" in
 esac
 case "$os" in
   darwin | linux) ;;
+  mingw* | msys* | cygwin*) exec "$dir/burner-mcp.exe" "$@" ;;
   *) echo "burner-mcp: unsupported OS: $os" >&2; exit 1 ;;
 esac
-exe="$dir/$os-$arch/burner-mcp"
+slot="$os-$arch"
+if [ "$os" = linux ] && ls /lib/ld-musl-* >/dev/null 2>&1; then
+  slot="$slot-musl"
+fi
+exe="$dir/$slot/burner-mcp"
 if [ ! -x "$exe" ]; then
-  echo "burner-mcp: no binary for $os-$arch at $exe" >&2
+  echo "burner-mcp: no binary for $slot at $exe" >&2
   exit 1
 fi
 exec "$exe" "$@"
