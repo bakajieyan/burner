@@ -1,0 +1,5 @@
+* text=auto
+bin/burner-mcp text eol=lf
+*.sh text eol=lf
+bin/**/burner-mcp binary
+bin/*.exe binary

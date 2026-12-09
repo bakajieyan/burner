@@ -1,0 +1,17 @@
+/target/
+/cp-data/
+.burner/
+*.tmp
+*.pdb
+bin/*/
+bin/*.exe
+node_modules/
+
+# Local agent tooling, not part of the plugin.
+/.agents/
+/skills-lock.json
+
+# Private planning documents, never committed.
+/BLUBRINT.md
+/PLAN.md
+/DATA.md
