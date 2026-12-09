@@ -1,5 +1,7 @@
 /target/
 /cp-data/
+/mutants.out/
+/mutants.out.old/
 .burner/
 *.tmp
 *.pdb
