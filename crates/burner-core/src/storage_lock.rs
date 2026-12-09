@@ -112,3 +112,44 @@ pub(crate) fn rename_with_retry(src: &Path, dst: &Path) -> std::io::Result<()> {
         .find_map(|attempt| try_rename_once(src, dst, attempt))
         .unwrap_or_else(|| fs::rename(src, dst))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn backoff_scales_and_caps_at_fifty_ms() {
+        assert_eq!(backoff_ms(0), 2);
+        assert_eq!(backoff_ms(1), 4);
+        assert_eq!(backoff_ms(4), 32);
+        assert_eq!(backoff_ms(5), 50);
+        assert_eq!(backoff_ms(10), 50);
+    }
+
+    #[test]
+    fn state_lock_creates_and_drops_lock_file() {
+        let dir = std::env::temp_dir().join(format!("burner-lock-test-{}", std::process::id()));
+        let _ = fs::create_dir_all(&dir);
+        let lock_path = dir.join("state.lock");
+        let mutex = Mutex::new(());
+        {
+            let _lock = acquire_state_lock(&mutex, &lock_path).unwrap();
+            assert!(lock_path.exists());
+        }
+        assert!(!lock_path.exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rename_with_retry_moves_file_and_errors_on_missing_src() {
+        let dir = std::env::temp_dir().join(format!("burner-rename-test-{}", std::process::id()));
+        let _ = fs::create_dir_all(&dir);
+        let src = dir.join("a.tmp");
+        let dst = dir.join("b.json");
+        fs::write(&src, b"ok").unwrap();
+        rename_with_retry(&src, &dst).unwrap();
+        assert_eq!(fs::read_to_string(&dst).unwrap(), "ok");
+        assert!(rename_with_retry(&dir.join("missing"), &dst).is_err());
+        let _ = fs::remove_dir_all(&dir);
+    }
+}
