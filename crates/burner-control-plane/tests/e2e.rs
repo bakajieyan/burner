@@ -253,3 +253,18 @@ fn expired_cache_falls_back_to_baseline_but_honors_kill_switch() {
     );
     assert!(eval.notes.iter().any(|n| n.contains("control-plane-stale")));
 }
+
+#[test]
+fn slow_idle_client_does_not_block_health_checks() {
+    let fx = Fixture::new("concurrent");
+    let addr = fx.url.trim_start_matches("http://");
+    let _idle = std::net::TcpStream::connect(addr).unwrap();
+    let started = std::time::Instant::now();
+    let r = http::request("GET", &format!("{}/health", fx.url), None, None).unwrap();
+    assert_eq!(r.status, 200);
+    assert!(
+        started.elapsed() < Duration::from_secs(2),
+        "idle client blocked /health for {:?}",
+        started.elapsed()
+    );
+}

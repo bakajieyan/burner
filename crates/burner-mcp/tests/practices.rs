@@ -73,10 +73,10 @@ fn assert_tracker_rules(c: &mut Client, root: &Path) -> String {
         "burner_tracker_sync",
         json!({"link_id": link, "artifact_id": "art-0001", "summary": "x"}),
     );
-    write(root, "req.md", "# r\n");
+    write(root, "chg-pr/req.md", "# r\n");
     let art = c.ok(
         "burner_artifact_register",
-        json!({"path": "req.md", "kind": "requirements"}),
+        json!({"path": "chg-pr/req.md", "kind": "requirements"}),
     );
     let art = art["id"].as_str().unwrap().to_string();
     let first = c.ok(

@@ -2,7 +2,7 @@
 
 ## Development
 
-Requirements: Rust 1.85 or newer.
+Requirements: Rust 1.88 or newer.
 
 ```sh
 cargo fmt --all -- --check
@@ -20,13 +20,14 @@ All four must pass before a pull request is merged; CI runs them on Linux and Wi
 | `crates/burner-core` | Lifecycle engine, storage, audit chain, docs validator |
 | `crates/burner-mcp` | MCP stdio server and CLI |
 | `crates/burner-control-plane` | Self-hosted control-plane HTTP server |
-| `agents/`, `skills/`, `rules/`, `commands/` | Plugin assets loaded by Grok Build |
+| `agents/`, `skills/`, `rules/`, `commands/`, `hooks/` | Plugin assets loaded by Grok Build |
 | `definitions/models.json` | Sample model pins for the subagents |
 | `evaluation/` | Fold-back evaluation for subagents |
 | `tools/structure-check` | Structural-limit validator run in CI |
 | `assets/readme/` | Rendered README art; edit it only by replacing the rendered files |
 | `assets/fonts/` | Brand fonts under the SIL Open Font License |
 | `scripts/install-local.ps1` | Builds and installs the plugin locally on Windows |
+| `scripts/install-local.sh` | Builds and installs the plugin locally on macOS and Linux |
 
 ## Rules
 

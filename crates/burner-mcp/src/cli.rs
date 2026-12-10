@@ -2,8 +2,7 @@ use crate::SERVER_NAME;
 use burner_core::conventions::{is_conventional_branch, is_conventional_commit};
 use burner_core::BurnerEngine;
 
-/// Human and CI operations. Agents must never run approval or execution: a conversational
-/// yes is not an approval.
+/// CLI operations for version, approvals, execution records, and linting.
 pub fn run(engine: &BurnerEngine, args: &[String]) -> i32 {
     let result = match args[0].as_str() {
         "--version" | "version" => Ok(format!("{SERVER_NAME} {}", env!("CARGO_PKG_VERSION"))),

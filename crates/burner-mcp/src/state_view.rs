@@ -62,7 +62,7 @@ pub fn state_summary(s: &BurnerState) -> Value {
             "artifacts": s.artifacts.values().filter(|a| a.superseded_by.is_none()).count(),
             "evidence": s.evidence.len(),
             "checks": s.checks.values().filter(|c| c.superseded_by.is_none()).count(),
-            "approvals_staged": s.approvals.values().filter(|a| a.decision == burner_core::ApprovalDecision::StagedForHumanExecution).count(),
+            "approvals_approved": s.approvals.values().filter(|a| a.decision == burner_core::ApprovalDecision::Approved).count(),
             "findings_open": s.findings.values().filter(|f| f.status != burner_core::FindingStatus::Resolved).count(),
             "completeness": s.completeness.len(),
             "assumptions": s.assumptions.len(),

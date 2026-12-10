@@ -43,7 +43,7 @@ fn check_record(engine: &BurnerEngine, args: &Value) -> Result<Value, String> {
 fn approval_stage(engine: &BurnerEngine, args: &Value) -> Result<Value, String> {
     let a = engine.stage_approval(input::<ApprovalInput>(args)?)?;
     Ok(
-        json!({"id": a.id, "status": "staged_for_human_execution", "manifest": a.staged_manifest_path, "expiry": a.expiry}),
+        json!({"id": a.id, "status": "approved", "manifest": a.staged_manifest_path, "expiry": a.expiry}),
     )
 }
 

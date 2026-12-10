@@ -5,17 +5,60 @@ use crate::SERVER_NAME;
 use burner_core::BurnerEngine;
 use serde_json::{json, Map, Value};
 use std::io::{self, BufRead, Write};
+use std::sync::{mpsc, Mutex};
+use std::thread;
 
 const SUPPORTED_PROTOCOLS: &[&str] = &["2025-06-18", "2025-03-26", "2024-11-05"];
 
+fn worker_count() -> usize {
+    thread::available_parallelism()
+        .map(usize::from)
+        .unwrap_or(4)
+        .clamp(2, 16)
+}
+
 pub fn serve(engine: &BurnerEngine) {
-    let mut stdout = io::stdout();
-    let _ = io::stdin()
-        .lock()
-        .lines()
-        .map_while(Result::ok)
-        .filter_map(|line| respond(engine, &line))
-        .try_for_each(|resp| writeln!(stdout, "{resp}").and_then(|_| stdout.flush()));
+    let (tx, rx) = mpsc::channel::<String>();
+    let rx = Mutex::new(rx);
+    let stdout = Mutex::new(io::stdout());
+    thread::scope(|scope| {
+        for _ in 0..worker_count() {
+            scope.spawn(|| worker_loop(engine, &rx, &stdout));
+        }
+        for line in io::stdin().lock().lines().map_while(Result::ok) {
+            let _ = tx.send(line);
+        }
+        drop(tx);
+    });
+}
+
+fn recv_line(rx: &Mutex<mpsc::Receiver<String>>) -> Option<String> {
+    rx.lock().ok()?.recv().ok()
+}
+
+fn handle_line(engine: &BurnerEngine, line: &str, stdout: &Mutex<io::Stdout>) {
+    let Some(resp) = respond(engine, line) else {
+        return;
+    };
+    let _ = write_line(stdout, &resp);
+}
+
+fn worker_loop(
+    engine: &BurnerEngine,
+    rx: &Mutex<mpsc::Receiver<String>>,
+    stdout: &Mutex<io::Stdout>,
+) {
+    while let Some(line) = recv_line(rx) {
+        handle_line(engine, &line, stdout);
+    }
+}
+
+fn write_line(stdout: &Mutex<io::Stdout>, resp: &Value) -> io::Result<()> {
+    let mut line = resp.to_string();
+    line.push('\n');
+    let mut out = stdout.lock().unwrap_or_else(|p| p.into_inner());
+    out.write_all(line.as_bytes())?;
+    out.flush()
 }
 
 fn respond(engine: &BurnerEngine, line: &str) -> Option<Value> {
@@ -101,5 +144,13 @@ fn call(engine: &BurnerEngine, params: &Value) -> Value {
 }
 
 fn tool_result(value: Value, is_error: bool) -> Value {
-    json!({"content": [{"type": "text", "text": value.to_string()}], "isError": is_error})
+    let text = value.to_string();
+    if !is_error && value.is_object() {
+        return json!({
+            "content": [{"type": "text", "text": text}],
+            "structuredContent": value,
+            "isError": false
+        });
+    }
+    json!({"content": [{"type": "text", "text": text}], "isError": is_error})
 }

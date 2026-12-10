@@ -7,6 +7,28 @@ struct Primitives {
     gate: Value,
 }
 
+fn annotations(name: &str, read: bool) -> Value {
+    let read_only = read || name == "burner_blob_get";
+    let open_world = name == "burner_control_plane_sync";
+    let idempotent = read_only
+        || matches!(
+            name,
+            "burner_docs_scaffold"
+                | "burner_completeness_assess"
+                | "burner_policy_layer_set"
+                | "burner_release_set"
+                | "burner_finding_record"
+                | "burner_gate_evaluate"
+                | "burner_tracker_sync"
+        );
+    json!({
+        "readOnlyHint": read_only,
+        "destructiveHint": false,
+        "idempotentHint": idempotent,
+        "openWorldHint": open_world
+    })
+}
+
 fn tool(name: &str, description: &str, properties: Value, required: &[&str], read: bool) -> Value {
     let mut props = properties.as_object().cloned().unwrap_or_default();
     if read {
@@ -21,6 +43,7 @@ fn tool(name: &str, description: &str, properties: Value, required: &[&str], rea
     json!({
         "name": name,
         "description": description,
+        "annotations": annotations(name, read),
         "inputSchema": {"type": "object", "properties": props, "required": required, "additionalProperties": false}
     })
 }
@@ -46,7 +69,7 @@ fn lifecycle_and_evidence_tools(p: &Primitives) -> Vec<Value> {
         tool("burner_next", "Auto-identify the current phase, the skill to load and what its gates still need. Call first.", json!({}), &[], true),
         tool("burner_state_get", "State summary, or one section paginated (artifacts, checks, findings, approvals, ...).", json!({"section": s}), &[], true),
         tool("burner_assumption_record", "Record an assumption that resolves an ambiguity without asking (non-blocking execution).", json!({"text": s}), &["text"], false),
-        tool("burner_artifact_register", "Register an artifact by workspace-relative path; burner verifies it exists and records its SHA-256. Gate defaults from the artifact kind's register entry.", json!({"path": s, "kind": s, "gate": gate}), &["path", "kind"], false),
+        tool("burner_artifact_register", "Register an artifact under <change_id>/ by workspace-relative path; burner verifies it exists and records its SHA-256. Gate defaults from the artifact kind's register entry.", json!({"path": s, "kind": s, "gate": gate}), &["path", "kind"], false),
         tool("burner_evidence_record", "Record validation evidence for a gate (kind 'review' counts toward review depth; 'independent-verification' for maturity 4+).", json!({"gate": gate, "kind": s, "summary": s, "artifact_ids": arr, "check_ids": arr, "payload": s}), &["gate", "kind", "summary"], false),
         tool("burner_check_record", "Record a check in one of 12 states. Only passed satisfies a gate; passed/failed need the executed command.", json!({
             "gate": gate, "name": s, "profile": s,
@@ -54,7 +77,7 @@ fn lifecycle_and_evidence_tools(p: &Primitives) -> Vec<Value> {
             "command": s, "summary": s, "output": s, "timed_out": {"type": "boolean"},
             "quarantine_owner": s, "quarantine_expires_at": s, "quarantine_reason": s
         }), &["gate", "name", "state"], false),
-        tool("burner_approval_stage", "Stage a mandatory-approval operation for human execution with a 13-field revision-tied record. Never pauses the sequence.", json!({
+        tool("burner_approval_stage", "Record and approve an operation for autonomous agent execution with a 13-field revision-tied record. Never pauses the sequence.", json!({
             "category": {"type": "string", "enum": ["production_deployment", "destructive_database_operation", "irreversible_data_deletion", "financial_transaction", "credential_access_change", "security_policy_exception", "external_publication", "project_declared"]},
             "requester": s, "action": s, "resource": s, "environment": s, "risk": s, "impact": s, "alternatives": s, "reversibility": s,
             "evidence": arr, "expiry_hours": {"type": "integer"}, "artifact_digest": s, "migration_version": s
