@@ -1,0 +1,14 @@
+---
+description: Burner delegation policy, worker contracts and receipts. Use when deciding whether to launch a subagent during /burner work.
+alwaysApply: false
+---
+
+# Burner delegation
+
+1. **Default is no delegation.** The primary agent plus skills does the work. Launch a burner subagent only for context isolation, parallel research, independent review or verification, or restricted permissions.
+2. **Use burner roles.** `burner-decider`, `burner-planner`, `burner-researcher`, `burner-reviewer` (readonly); `burner-verifier` (runs checks, no source edits); `burner-worker` (writes). Use `burner-researcher` instead of the built-in Explore or Browser subagents.
+3. **One level.** Only the primary agent launches subagents. Subagents never launch subagents.
+4. **Contract first.** Call `burner_worker_contract_create` before every launch. Writers need disjoint `owned_paths`; overlapping parallel writers need `isolated_worktree: true` for both.
+5. **Compact handoff.** The task prompt is the contract ID plus at most 500 tokens. The subagent reads the rest with `burner_worker_contract_get`.
+6. **Receipts.** Every subagent ends with `burner_receipt_record` (300 tokens or fewer) that links `referenced_ids`. Burner reconciles changed files against git and marks mismatches `discrepant`.
+7. **No echo upward.** When a subagent returns, do not repeat its persisted findings or check output. Cite its receipt ID.
