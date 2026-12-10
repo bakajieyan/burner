@@ -1,0 +1,18 @@
+services:
+  burner-control-plane:
+    build: .
+    # The control plane speaks plain HTTP (SECURITY.md). Publish on loopback only;
+    # remote access must go through a TLS-terminating reverse proxy.
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      BURNER_CP_ADDR: "0.0.0.0:8787"
+      BURNER_CP_DATA_DIR: "/var/lib/burner"
+      BURNER_CP_SIGNING_KEY: "${BURNER_CP_SIGNING_KEY:?set BURNER_CP_SIGNING_KEY}"
+      BURNER_CP_ADMIN_TOKEN: "${BURNER_CP_ADMIN_TOKEN:?set BURNER_CP_ADMIN_TOKEN}"
+    volumes:
+      - burner-cp-data:/var/lib/burner
+    restart: unless-stopped
+
+volumes:
+  burner-cp-data:
