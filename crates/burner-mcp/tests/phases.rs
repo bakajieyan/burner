@@ -39,7 +39,7 @@ fn walks_all_eleven_phases_strictly() {
     let state = c.ok("burner_state_get", json!({}));
     assert_eq!(state["completed"], true);
     assert_eq!(state["phase"]["number"], 11);
-    assert_eq!(state["counts"]["approvals_staged"], 1);
+    assert_eq!(state["counts"]["approvals_approved"], 1);
     let audit = c.ok("burner_audit_tail", json!({"limit": 5}));
     assert_eq!(audit["chain_valid"], true);
     let err = c.fails("burner_phase_transition", json!({}));

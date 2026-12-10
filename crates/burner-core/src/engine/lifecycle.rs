@@ -1,5 +1,6 @@
 use super::{e, non_empty, BurnerEngine, Result};
 use crate::model::*;
+use crate::paths::validate_slug;
 use crate::storage::next_id;
 use crate::time::{now_rfc3339, unix_now};
 use std::fs;
@@ -92,7 +93,7 @@ impl BurnerEngine {
         title: String,
         assumptions: Vec<String>,
     ) -> Result<BurnerState> {
-        non_empty("change_id", &change_id)?;
+        validate_slug(&change_id)?;
         let _lock = self.storage.lock().map_err(e)?;
         let now = now_rfc3339();
         if let Some(existing) = self.settle_existing(&change_id)? {

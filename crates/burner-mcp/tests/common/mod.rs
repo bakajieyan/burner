@@ -189,8 +189,16 @@ fn record_promotion(c: &mut Client, root: &Path, gate: GateId) {
     );
 }
 
+fn active_slug(root: &Path) -> String {
+    let state: Value =
+        serde_json::from_str(&fs::read_to_string(root.join(".burner/state.json")).unwrap())
+            .unwrap();
+    state["change_id"].as_str().unwrap().to_string()
+}
+
 pub fn environment_record(root: &Path, environment: &str, data: &str, deployment: &str) -> Value {
-    let artifact = fs::read(root.join("evidence/G8/immutable-artifact.md")).unwrap();
+    let slug = active_slug(root);
+    let artifact = fs::read(root.join(format!("{slug}/G8/immutable-artifact.md"))).unwrap();
     let policies: serde_json::Map<String, Value> = POLICIES
         .iter()
         .map(|p| (p.to_string(), json!(true)))
@@ -210,7 +218,8 @@ fn register_gate_artifacts(c: &mut Client, root: &Path, gate: GateId) -> String 
 }
 
 fn register_gate_artifact(c: &mut Client, root: &Path, gate: GateId, kind: &str) -> String {
-    let rel = format!("evidence/{}/{kind}.md", gate.as_str());
+    let slug = active_slug(root);
+    let rel = format!("{slug}/{}/{kind}.md", gate.as_str());
     let body = if kind == "changelog" {
         "# Changelog\n\nLifecycle status: current implementation\n\n## 1.0.0\n- feat: initial release\n".to_string()
     } else {
@@ -235,7 +244,7 @@ fn stage_production_approval(c: &mut Client, root: &Path, first_artifact: &str) 
             "reversibility": "rollback to previous artifact", "evidence": [first_artifact]
         }),
     );
-    assert_eq!(a["status"], "staged_for_human_execution");
+    assert_eq!(a["status"], "approved");
     let manifest: Value = serde_json::from_str(
         &fs::read_to_string(root.join(a["manifest"].as_str().unwrap())).unwrap(),
     )
@@ -259,5 +268,5 @@ fn stage_production_approval(c: &mut Client, root: &Path, first_artifact: &str) 
     ] {
         assert!(manifest.get(field).is_some(), "manifest missing {field}");
     }
-    assert_eq!(manifest["status"], "staged_for_human_execution");
+    assert_eq!(manifest["status"], "approved");
 }

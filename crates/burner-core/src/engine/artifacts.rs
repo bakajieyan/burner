@@ -31,6 +31,16 @@ impl BurnerEngine {
             .find(|g| g.required_artifact_kinds().contains(&kind))
     }
 
+    fn ensure_artifact_in_slug(&self, slug: &str, normalized: &str, gate: GateId) -> Result<()> {
+        let prefix = format!("{slug}/");
+        if normalized.starts_with(&prefix) {
+            return Ok(());
+        }
+        let err = format!("{normalized}: all artifacts must live under {prefix}");
+        self.guard("path_guard", Some(gate), &err);
+        Err(err)
+    }
+
     /// Registers an artifact after verifying it exists and computing its SHA-256 digest.
     pub fn register_artifact(
         &self,
@@ -49,6 +59,7 @@ impl BurnerEngine {
         let digest = sha256_hex(&bytes);
         let commit = self.head();
         self.mutate("artifact_register", |s, now| {
+            self.ensure_artifact_in_slug(&s.change_id, &normalized, gate)?;
             let id = next_id("art", s.artifacts.len());
             s.artifacts
                 .values_mut()

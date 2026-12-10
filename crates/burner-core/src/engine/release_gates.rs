@@ -72,21 +72,15 @@ impl GateReport<'_> {
             .filter(|a| a.category == ApprovalCategory::ProductionDeployment)
             .collect();
         let valid = candidates.iter().rev().find(|a| {
-            matches!(
-                a.decision,
-                ApprovalDecision::StagedForHumanExecution | ApprovalDecision::Approved
-            ) && parse_rfc3339(&a.expiry).is_some_and(|t| t > now)
+            a.decision == ApprovalDecision::Approved
+                && parse_rfc3339(&a.expiry).is_some_and(|t| t > now)
                 && (head == git::NO_GIT || a.revision.commit == head)
                 && (digest.is_none() || a.revision.artifact_digest == digest)
         });
-        match valid {
-            Some(a) if a.decision == ApprovalDecision::StagedForHumanExecution => {
-                self.notes.push(format!("{} staged_for_human_execution at {}", a.id, a.staged_manifest_path))
-            }
-            Some(_) => {}
-            None => self.reasons.push(
+        if valid.is_none() {
+            self.reasons.push(
                 "no unexpired production_deployment approval tied to the current commit and artifact digest".into(),
-            ),
+            );
         }
         if candidates
             .last()

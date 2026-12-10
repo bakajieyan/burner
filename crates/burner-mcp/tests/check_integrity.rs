@@ -22,10 +22,10 @@ fn skipped_checks_never_pass_and_tampering_is_detected() {
         satisfy_phase_and_advance(&mut c, &root, phase);
     }
     for kind in GateId::G3.required_artifact_kinds() {
-        write(&root, &format!("g3/{kind}.txt"), kind);
+        write(&root, &format!("chg-skip/g3/{kind}.txt"), kind);
         c.ok(
             "burner_artifact_register",
-            json!({"path": format!("g3/{kind}.txt"), "kind": kind}),
+            json!({"path": format!("chg-skip/g3/{kind}.txt"), "kind": kind}),
         );
     }
     fill_docs(&root);
@@ -77,7 +77,7 @@ fn assert_only_executed_passing_checks_pass(c: &mut Client) {
 }
 
 fn assert_tampering_detected(c: &mut Client, root: &Path) {
-    write(root, "g3/commits.txt", "tampered");
+    write(root, "chg-skip/g3/commits.txt", "tampered");
     let ev = c.ok("burner_gate_evaluate", json!({"gate": "G3"}));
     assert!(
         ev["reasons"]["items"]
@@ -104,4 +104,10 @@ fn assert_unsafe_artifacts_refused(c: &mut Client, root: &Path) {
         json!({"path": "docs/product/extra.md", "kind": "requirements"}),
     );
     assert!(err.contains("Lifecycle status"), "{err}");
+    write(root, "other-slug/extra.md", "# wrong slug\n");
+    let err = c.fails(
+        "burner_artifact_register",
+        json!({"path": "other-slug/extra.md", "kind": "requirements"}),
+    );
+    assert!(err.contains("all artifacts must live under chg-skip/"), "{err}");
 }

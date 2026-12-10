@@ -24,6 +24,21 @@ pub fn normalize_rel_path(rel: &str) -> Result<String, String> {
     Ok(parts.join("/"))
 }
 
+pub fn validate_slug(slug: &str) -> Result<(), String> {
+    if slug.is_empty() {
+        return Err("change_id slug must not be empty".into());
+    }
+    let valid = slug
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
+    if !valid {
+        return Err(format!(
+            "{slug}: change_id must be a single slug (ASCII letters, digits, '-' or '_')"
+        ));
+    }
+    Ok(())
+}
+
 pub fn is_secret_path(normalized: &str) -> bool {
     let name = normalized
         .rsplit('/')

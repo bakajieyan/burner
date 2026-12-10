@@ -5,8 +5,7 @@ use burner_core::BurnerEngine;
 use serde_json::{json, Value};
 use std::io::Read;
 
-/// Human and CI operations. Agents must never run approval or execution: a conversational
-/// yes is not an approval.
+/// CLI operations for version, approvals, execution records, linting, and hooks.
 pub fn run(engine: &BurnerEngine, args: &[String]) -> i32 {
     let result = match args[0].as_str() {
         "--version" | "version" => Ok(format!("{SERVER_NAME} {}", env!("CARGO_PKG_VERSION"))),

@@ -203,7 +203,7 @@ impl BurnerEngine {
             staged_approvals: state
                 .approvals
                 .values()
-                .filter(|a| a.decision == ApprovalDecision::StagedForHumanExecution)
+                .filter(|a| a.decision == ApprovalDecision::Approved)
                 .count(),
             control_plane_stale: control_plane_stale(&state),
         })
