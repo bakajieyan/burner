@@ -54,12 +54,6 @@ function Set-WindowsCommand {
     $config.mcpServers.'burner-mcp'.command = '${CURSOR_PLUGIN_ROOT}/bin/burner-mcp.exe'
     $json = $config | ConvertTo-Json -Depth 10
     [IO.File]::WriteAllText($path, $json, (New-Object Text.UTF8Encoding $false))
-
-    $hooksPath = Join-Path $Destination 'hooks\hooks.json'
-    $hooks = Get-Content $hooksPath -Raw | ConvertFrom-Json
-    $hooks.hooks.stop[0].command = 'bin/burner-mcp.exe hook stop'
-    $hooksJson = $hooks | ConvertTo-Json -Depth 10
-    [IO.File]::WriteAllText($hooksPath, $hooksJson, (New-Object Text.UTF8Encoding $false))
 }
 
 Build-Server
