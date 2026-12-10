@@ -1,4 +1,5 @@
 /target/
+/dist/
 /cp-data/
 /mutants.out/
 /mutants.out.old/

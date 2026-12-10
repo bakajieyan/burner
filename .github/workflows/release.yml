@@ -39,8 +39,8 @@ jobs:
         name: Required CI jobs passed on that commit
         env:
           GH_TOKEN: ${{ github.token }}
-          # Keep in sync with the required status checks of the main ruleset.
-          REQUIRED: '["check (ubuntu-latest)", "check (windows-latest)", "conventions"]'
+          # CI jobs that run on push to main (conventions runs on pull_request only).
+          REQUIRED: '["check (ubuntu-latest)", "check (windows-latest)"]'
         run: |
           run=""
           for id in $(gh run list --workflow ci.yml --commit "$SHA" --limit 10 --json databaseId -q '.[].databaseId'); do
