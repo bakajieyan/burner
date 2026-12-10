@@ -33,8 +33,18 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Tag points to the tested commit
-        run: test "$(git rev-list -n 1 "$TAG")" = "$SHA"
+      - name: Tag or draft release points to the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            test "$(git rev-list -n 1 "$TAG")" = "$SHA"
+          else
+            target=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.draft == true and .tag_name == \"$TAG\") | .target_commitish" | head -n 1)
+            test -n "$target" || { echo "no tag or draft release found for $TAG"; exit 1; }
+            resolved=$(git rev-parse "$target" 2>/dev/null || git rev-parse "origin/$target")
+            test "$resolved" = "$SHA" || { echo "draft release $TAG target $target ($resolved) != $SHA"; exit 1; }
+          fi
       - id: ci
         name: Required CI jobs passed on that commit
         env:
@@ -43,9 +53,21 @@ jobs:
           REQUIRED: '["check (ubuntu-latest)", "check (windows-latest)"]'
         run: |
           run=""
-          for id in $(gh run list --workflow ci.yml --commit "$SHA" --limit 10 --json databaseId -q '.[].databaseId'); do
-            missing=$(gh run view "$id" --json jobs | jq --argjson req "$REQUIRED" '$req - [.jobs[] | select(.conclusion == "success") | .name] | length')
-            [ "$missing" = 0 ] && { run=$id; break; }
+          for attempt in $(seq 1 40); do
+            runs=$(gh run list --workflow ci.yml --commit "$SHA" --limit 10 --json databaseId,status)
+            for id in $(echo "$runs" | jq -r '.[].databaseId'); do
+              missing=$(gh run view "$id" --json jobs | jq --argjson req "$REQUIRED" '$req - [.jobs[] | select(.conclusion == "success") | .name] | length')
+              if [ "$missing" = 0 ]; then
+                run=$id
+                break 2
+              fi
+            done
+            pending=$(echo "$runs" | jq '[.[] | select(.status != "completed")] | length')
+            total=$(echo "$runs" | jq 'length')
+            if [ "$total" -gt 0 ] && [ "$pending" = 0 ]; then
+              break
+            fi
+            sleep 15
           done
           test -n "$run" || { echo "no ci run on $SHA passed $REQUIRED"; exit 1; }
           echo "run=$run" >> "$GITHUB_OUTPUT"
