@@ -10,6 +10,11 @@ MANIFEST="$ROOT/Cargo.toml"
 PLUGIN_DIRS=".cursor-plugin agents assets commands definitions evaluation hooks rules skills"
 PLUGIN_FILES="mcp.json LICENSE NOTICE TRADEMARKS.md README.md CHANGELOG.md"
 
+if ! command -v cargo >/dev/null 2>&1 && [ -d "$HOME/.cargo/bin" ]; then
+  PATH="$HOME/.cargo/bin:$PATH"
+  export PATH
+fi
+
 cargo build --release --locked -p burner-mcp --manifest-path "$MANIFEST"
 META=$(cargo metadata --format-version 1 --no-deps --manifest-path "$MANIFEST")
 TARGET_DIR=$(printf '%s\n' "$META" | sed -n 's/.*"target_directory":"\([^"]*\)".*/\1/p')

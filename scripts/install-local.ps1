@@ -13,6 +13,10 @@ $pluginDirs = '.cursor-plugin', 'agents', 'assets', 'commands', 'definitions', '
 $pluginFiles = 'mcp.json', 'LICENSE', 'NOTICE', 'TRADEMARKS.md', 'README.md', 'CHANGELOG.md'
 
 function Build-Server {
+    $cargoBin = Join-Path $HOME '.cargo\bin'
+    if (-not (Get-Command cargo -ErrorAction SilentlyContinue) -and (Test-Path $cargoBin)) {
+        $env:PATH = "$cargoBin;$env:PATH"
+    }
     # cargo reports progress on stderr, which Windows PowerShell 5 would turn into a terminating error.
     $ErrorActionPreference = 'Continue'
     cargo build --release --locked -p burner-mcp --manifest-path $manifest
