@@ -1,0 +1,13 @@
+{
+  "sample": true,
+  "enforced": false,
+  "note": "Sample Anthropic pins for spawned Burner subagents only, written in the host's documented model-parameter syntax. The parent agent can run any model. Edit the agents/*.md frontmatter to change a pin; the host falls back to a compatible model when a pinned one is blocked or unavailable on the plan.",
+  "subagents": {
+    "burner-decider": { "model": "claude-opus-5[effort=high]", "readonly": true },
+    "burner-planner": { "model": "claude-opus-5[effort=high]", "readonly": true },
+    "burner-researcher": { "model": "claude-opus-5[effort=high]", "readonly": true },
+    "burner-worker": { "model": "claude-haiku-5", "readonly": false },
+    "burner-verifier": { "model": "claude-sonnet-5[effort=medium]", "readonly": false, "note": "Runs checks, so it needs shell access; it never edits source files." },
+    "burner-reviewer": { "model": "claude-sonnet-5[effort=medium]", "readonly": true }
+  }
+}
