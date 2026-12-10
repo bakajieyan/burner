@@ -1,7 +1,7 @@
 {
   "name": "burner",
   "description": "Burner — A BAKA Product. Strict 11-phase, G0-G15 software engineering & delivery lifecycle plugin with Rust MCP gatekeeper and self-hosted control plane.",
-  "version": "0.0.1",
+  "version": "0.0.4",
   "author": {
     "name": "BAKA Maintainers"
   },
