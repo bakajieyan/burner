@@ -65,3 +65,27 @@ jobs:
             dependabot/* | release-please--*) ;;
             *) cargo run -q -p burner-mcp -- lint --branch "$BRANCH" ;;
           esac
+
+  # Mutation testing on the lines this pull request changes (a full run is too slow for CI).
+  mutants:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-mutants
+      - name: Mutate the lines changed by this pull request
+        run: |
+          git diff "$BASE...HEAD" -- crates > mutants.diff
+          if [ -s mutants.diff ]; then
+            cargo mutants --in-diff mutants.diff -p burner-core -p burner-mcp --timeout 300
+          else
+            echo "no Rust changes in this pull request"
+          fi
