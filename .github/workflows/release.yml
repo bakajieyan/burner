@@ -1,0 +1,211 @@
+name: release
+
+# Builds and publishes a release for a tag that Release Please created. The tagged commit
+# must already have passed CI, and the published manifest ties tag, commit, CI run and
+# artifact digests together.
+on:
+  workflow_call:
+    inputs:
+      tag: { type: string, required: true }
+      sha: { type: string, required: true }
+  workflow_dispatch:
+    inputs:
+      tag: { type: string, required: true, description: "Existing release tag, e.g. v0.0.1" }
+      sha: { type: string, required: true, description: "Commit the tag points to" }
+
+permissions:
+  contents: write
+  actions: read
+  id-token: write
+  attestations: write
+  artifact-metadata: write
+
+env:
+  TAG: ${{ inputs.tag }}
+  SHA: ${{ inputs.sha }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      ci_run: ${{ steps.ci.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Tag points to the tested commit
+        run: test "$(git rev-list -n 1 "$TAG")" = "$SHA"
+      - id: ci
+        name: Required CI jobs passed on that commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # CI jobs that run on push to main (conventions runs on pull_request only).
+          REQUIRED: '["check (ubuntu-latest)", "check (windows-latest)"]'
+        run: |
+          run=""
+          for id in $(gh run list --workflow ci.yml --commit "$SHA" --limit 10 --json databaseId -q '.[].databaseId'); do
+            missing=$(gh run view "$id" --json jobs | jq --argjson req "$REQUIRED" '$req - [.jobs[] | select(.conclusion == "success") | .name] | length')
+            [ "$missing" = 0 ] && { run=$id; break; }
+          done
+          test -n "$run" || { echo "no ci run on $SHA passed $REQUIRED"; exit 1; }
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: verify
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { target: x86_64-pc-windows-msvc, os: windows-latest, slot: windows-x64, ext: .exe }
+          - { target: aarch64-pc-windows-msvc, os: windows-11-arm, slot: windows-arm64, ext: .exe }
+          - { target: x86_64-apple-darwin, os: macos-26-intel, slot: darwin-x64, ext: "" }
+          # macos-latest (Apple Silicon) runners often never start, so the Intel runner builds
+          # arm64 too. It cannot run that binary, which therefore skips the smoke test.
+          - { target: aarch64-apple-darwin, os: macos-26-intel, slot: darwin-arm64, ext: "", no_smoke: true }
+          - { target: x86_64-unknown-linux-gnu, os: ubuntu-22.04, slot: linux-x64, ext: "" }
+          - { target: aarch64-unknown-linux-gnu, os: ubuntu-22.04-arm, slot: linux-arm64, ext: "" }
+          - { target: x86_64-unknown-linux-musl, os: ubuntu-latest, slot: linux-x64-musl, ext: "" }
+          - { target: aarch64-unknown-linux-musl, os: ubuntu-26.04-arm, slot: linux-arm64-musl, ext: "" }
+    runs-on: ${{ matrix.os }}
+    env:
+      BURNER_GIT_SHA: ${{ inputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - if: endsWith(matrix.target, '-musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: cargo build --release --locked --target ${{ matrix.target }} -p burner-mcp -p burner-control-plane
+      - name: Smoke test
+        if: ${{ !matrix.no_smoke }}
+        shell: bash
+        run: |
+          out=$("target/${{ matrix.target }}/release/burner-mcp${{ matrix.ext }}" --version)
+          echo "$out"
+          test "${out##* }" = "${TAG#v}"
+      - name: Stage binaries
+        shell: bash
+        run: |
+          out="dist/${{ matrix.slot }}"
+          mkdir -p "$out"
+          for b in burner-mcp burner-control-plane; do
+            cp "target/${{ matrix.target }}/release/$b${{ matrix.ext }}" "$out/"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.slot }}
+          path: dist/${{ matrix.slot }}
+
+  # Signing runs only in the protected release-signing environment, whose required reviewers
+  # are the approval. Without signing secrets the binaries ship unsigned.
+  sign-windows:
+    needs: build
+    runs-on: windows-latest
+    environment: release-signing
+    env:
+      SIGN_CERT: ${{ secrets.WINDOWS_SIGN_CERT }}
+      SIGN_PASSWORD: ${{ secrets.WINDOWS_SIGN_PASSWORD }}
+    strategy:
+      matrix:
+        slot: [windows-x64, windows-arm64]
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.slot }}
+          path: dist
+      - if: env.SIGN_CERT != ''
+        shell: pwsh
+        run: |
+          [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\sign.pfx", [Convert]::FromBase64String($env:SIGN_CERT))
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
+          & $signtool sign /f "$env:RUNNER_TEMP\sign.pfx" /p $env:SIGN_PASSWORD /fd sha256 /tr http://timestamp.digicert.com /td sha256 dist\*.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.slot }}
+          path: dist
+          overwrite: true
+
+  publish:
+    needs: [verify, build, sign-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+      - name: Tag matches workspace version
+        run: |
+          version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          test "v$version" = "$TAG"
+          grep -q "\"version\": \"$version\"" .cursor-plugin/plugin.json
+          # The first release has no compare link, so its heading is "## 0.0.1 (date)".
+          grep -Eq "^## \[?${version//./\\.}\]?[ (]" CHANGELOG.md
+      # Launching bin/burner-mcp resolves bin/burner-mcp.exe on Windows; the x64 build also runs
+      # on Windows on Arm. Every other platform goes through the sh launcher.
+      - name: Lay out plugin bin/
+        run: |
+          cp dist/windows-x64/burner-mcp.exe bin/burner-mcp.exe
+          mkdir -p bin/windows-arm64
+          cp dist/windows-arm64/burner-mcp.exe bin/windows-arm64/burner-mcp.exe
+          for slot in darwin-x64 darwin-arm64 linux-x64 linux-arm64 linux-x64-musl linux-arm64-musl; do
+            mkdir -p "bin/$slot"
+            cp "dist/$slot/burner-mcp" "bin/$slot/burner-mcp"
+            chmod +x "bin/$slot/burner-mcp"
+          done
+          chmod +x bin/burner-mcp
+      - name: Package release assets
+        run: |
+          mkdir -p release
+          for slot in windows-x64 windows-arm64; do
+            cp LICENSE NOTICE TRADEMARKS.md README.md "dist/$slot/"
+            (cd "dist/$slot" && zip -q "../../release/burner-$TAG-$slot.zip" *)
+          done
+          for slot in darwin-x64 darwin-arm64 linux-x64 linux-arm64 linux-x64-musl linux-arm64-musl; do
+            chmod +x dist/$slot/burner-*
+            cp LICENSE NOTICE TRADEMARKS.md README.md "dist/$slot/"
+            tar -czf "release/burner-$TAG-$slot.tar.gz" -C "dist/$slot" .
+          done
+          zip -r "release/burner-plugin-$TAG.zip" \
+            .cursor-plugin agents assets bin commands definitions evaluation rules skills \
+            mcp.json LICENSE NOTICE TRADEMARKS.md README.md CHANGELOG.md
+          (cd release && sha256sum * > SHA256SUMS)
+      - name: Release manifest (tag, commit, CI run, digests)
+        env:
+          CI_RUN: ${{ needs.verify.outputs.ci_run }}
+        run: |
+          jq -n --arg tag "$TAG" --arg commit "$SHA" --arg ci_run "$CI_RUN" \
+            --arg repo "$GITHUB_REPOSITORY" --rawfile sums release/SHA256SUMS \
+            '{tag: $tag, commit: $commit, ci_run: ("https://github.com/" + $repo + "/actions/runs/" + $ci_run),
+              artifacts: ($sums | split("\n") | map(select(length > 0) | split("  ") | {file: .[1], sha256: .[0]}))}' \
+            > release/release-manifest.json
+      - name: Sign build provenance
+        uses: actions/attest@v4
+        with:
+          subject-path: "release/*"
+      # Each release is one commit on top of the previous marketplace commit, so the branch
+      # only ever fast-forwards. It leaves out .github: GITHUB_TOKEN may not push workflow files.
+      - name: Publish marketplace branch
+        run: |
+          git config user.name "burner-release"
+          git config user.email "burner-release@users.noreply.github.com"
+          git add -f bin/burner-mcp.exe bin/*/burner-mcp bin/*/burner-mcp.exe
+          git update-index --chmod=+x bin/burner-mcp bin/*/burner-mcp
+          git rm -r -q --cached .github
+          tree=$(git write-tree)
+          git fetch origin marketplace || true
+          parent=$(git rev-parse -q --verify FETCH_HEAD || true)
+          commit=$(git commit-tree "$tree" ${parent:+-p "$parent"} -m "chore(release): $TAG plugin binaries")
+          git push origin "$commit:refs/heads/marketplace"
+      # Releases are immutable once published, so Release Please creates a draft and the
+      # assets go up before publishing.
+      - name: Attach assets and publish the Release Please draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$TAG" release/*
+          gh release edit "$TAG" --draft=false

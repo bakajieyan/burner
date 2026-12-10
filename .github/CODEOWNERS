@@ -1,0 +1,7 @@
+# Every change needs an owner's review. Gate logic, agent rules and release automation are
+# protected paths: they decide what passes, so changes to them are reviewed by the owners.
+*                        @bakajieyan
+/crates/burner-core/     @bakajieyan
+/rules/                  @bakajieyan
+/.github/                @bakajieyan
+/release-please-config.json @bakajieyan

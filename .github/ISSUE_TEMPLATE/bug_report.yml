@@ -1,0 +1,72 @@
+name: Bug report
+description: Report a bug in burner-mcp, burner-core, burner-control-plane, or the plugin
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - burner-mcp
+        - burner-core
+        - burner-control-plane
+        - Plugin assets (agents, skills, rules, commands)
+        - Docs / templates
+        - CI / release / packaging
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Container / CI
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Burner version
+      description: Output of `burner-mcp --version` or release tag.
+      placeholder: "e.g. 0.0.1"
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Actual behavior
+      description: What happened? Include the gate, phase, or tool name if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What should have happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Commands, MCP tool calls, or workflow steps that trigger the issue.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant output or error message
+      description: Do not paste secrets, tokens, or private local paths.
+      render: text
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Checklist
+      options:
+        - label: I have removed any secrets, tokens, and private paths from this report.
+          required: true
+        - label: This is not a security vulnerability (report security issues privately via Security Advisories).
+          required: true

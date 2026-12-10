@@ -1,0 +1,67 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      - run: cargo run -q -p structure-check
+      - name: Launcher is POSIX sh
+        if: runner.os != 'Windows'
+        run: sh -n bin/burner-mcp
+
+  # main only fast-forwards, so every commit in the pull request lands unchanged and is linted.
+  conventions:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Branch is rebased onto main with no merge commits
+        run: |
+          git merge-base --is-ancestor "$BASE" "$HEAD" || { echo "rebase onto main first"; exit 1; }
+          merges=$(git rev-list --merges "$BASE..$HEAD")
+          test -z "$merges" || { echo "merge commits are not allowed: $merges"; exit 1; }
+      - run: cargo build -q -p burner-mcp
+      - name: Conventional Commits for every commit and the title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          git rev-list --reverse "$BASE..$HEAD" | while read -r sha; do
+            cargo run -q -p burner-mcp -- lint --commit "$(git log -1 --format=%s "$sha")" || exit 1
+          done
+          cargo run -q -p burner-mcp -- lint --commit "$TITLE"
+      - name: Conventional Branch name
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          case "$BRANCH" in
+            dependabot/* | release-please--*) ;;
+            *) cargo run -q -p burner-mcp -- lint --branch "$BRANCH" ;;
+          esac
