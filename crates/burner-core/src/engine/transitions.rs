@@ -63,7 +63,7 @@ fn rewind(
         return Err("rollback target must be an earlier phase".into());
     }
     let marker = format!("{mode:?}-{}", s.transitions.len() + 1).to_lowercase();
-    let invalidated: Vec<GateId> = GateId::ALL
+    let invalidated: std::collections::HashSet<GateId> = GateId::ALL
         .into_iter()
         .filter(|g| g.phase() >= to)
         .collect();
