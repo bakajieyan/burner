@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.5](https://github.com/bakajieyan/burner/compare/v0.0.4...v0.0.5) (2026-12-19)
+
+
+### Performance
+
+* **core:** use HashSet for invalidated gates on rollback ([7a4f520](https://github.com/bakajieyan/burner/commit/7a4f52006811e8298dc9d7a783949f23dbe7d935))
+
 ## [0.0.4](https://github.com/bakajieyan/burner/compare/v0.0.3...v0.0.4) (2026-12-10)
 
 
